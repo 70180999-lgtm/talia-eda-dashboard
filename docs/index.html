@@ -1,0 +1,2387 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UrbanStay Analytics — Seattle Short-Term Rental Dashboard</title>
+  <meta name="description" content="Interactive Data Visualization Dashboard exploring 7,657 Seattle Airbnb listings with motion graphics, 10 required charts + bonus visualizations, and 6 linked filters." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js" defer></script>
+  <script src="data.js" defer></script>
+  <style>
+    /* ── Design System Variables ────────────────────────────────────────── */
+    :root {
+      --navy: #0F2942;
+      --teal: #0D9488;
+      --teal-bright: #14B8A6;
+      --teal-glow: rgba(20, 184, 166, 0.25);
+      --blue: #2563EB;
+      --amber: #D97706;
+      --coral: #E11D48;
+      --violet: #6366F1;
+
+      --bg: #F3F6F9;
+      --bg-mesh-1: rgba(13, 148, 136, 0.08);
+      --bg-mesh-2: rgba(37, 99, 235, 0.07);
+      --surface: #FFFFFF;
+      --surface-soft: #F8FAFC;
+      --surface-glass: rgba(255, 255, 255, 0.86);
+      --border: #E2E8F0;
+      --border-strong: #CBD5E1;
+      --ink: #0F172A;
+      --ink-muted: #475569;
+      --ink-subtle: #64748B;
+      --shadow-sm: 0 2px 6px rgba(15, 23, 42, 0.04);
+      --shadow-md: 0 14px 32px -14px rgba(15, 41, 66, 0.16);
+      --shadow-glow: 0 16px 34px -12px rgba(13, 148, 136, 0.26);
+      --sidebar-w: 300px;
+      --radius: 16px;
+      --plot-bg: #FFFFFF;
+      --plot-grid: #E2E8F0;
+      --plot-font: #334155;
+      --plot-title: #0F172A;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #07111F;
+      --bg-mesh-1: rgba(20, 184, 166, 0.14);
+      --bg-mesh-2: rgba(59, 130, 246, 0.13);
+      --surface: #0E1B2E;
+      --surface-soft: #13233B;
+      --surface-glass: rgba(14, 27, 46, 0.86);
+      --border: rgba(148, 163, 184, 0.18);
+      --border-strong: rgba(148, 163, 184, 0.30);
+      --ink: #F1F5F9;
+      --ink-muted: #CBD5E1;
+      --ink-subtle: #94A3B8;
+      --shadow-sm: 0 4px 12px rgba(0, 0, 0, 0.25);
+      --shadow-md: 0 18px 40px -14px rgba(0, 0, 0, 0.55);
+      --shadow-glow: 0 18px 36px -12px rgba(20, 184, 166, 0.35);
+      --plot-bg: #0E1B2E;
+      --plot-grid: rgba(148, 163, 184, 0.16);
+      --plot-font: #CBD5E1;
+      --plot-title: #F8FAFC;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      color: var(--ink);
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(at 8% 4%, var(--bg-mesh-1) 0px, transparent 42%),
+        radial-gradient(at 92% 10%, var(--bg-mesh-2) 0px, transparent 40%),
+        radial-gradient(at 50% 96%, var(--bg-mesh-1) 0px, transparent 45%);
+      background-attachment: fixed;
+      min-height: 100vh;
+      overflow-x: hidden;
+      transition: background-color 0.35s ease, color 0.35s ease;
+    }
+
+    /* ── Motion Graphics Keyframes ──────────────────────────────────────── */
+    @keyframes gradientShift {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(18px) scale(0.985); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes pulseDot {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(45, 212, 191, 0.8); }
+      70% { box-shadow: 0 0 0 10px rgba(45, 212, 191, 0); }
+    }
+    @keyframes shimmer {
+      0% { transform: translateX(-110%) skewX(-18deg); }
+      100% { transform: translateX(260%) skewX(-18deg); }
+    }
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-10px) rotate(3deg); }
+    }
+    @keyframes progressShine {
+      0% { background-position: 0% 50%; }
+      100% { background-position: 200% 50%; }
+    }
+    @keyframes spinSlow {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+    }
+
+    /* ── Scrollbar ──────────────────────────────────────────────────────── */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 99px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--teal); }
+
+    /* ── App Shell ──────────────────────────────────────────────────────── */
+    .app-shell {
+      display: flex;
+      min-height: 100vh;
+    }
+
+    /* ── Sidebar Filter Panel ───────────────────────────────────────────── */
+    .sidebar {
+      width: var(--sidebar-w);
+      flex-shrink: 0;
+      background: var(--surface-glass);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-right: 1px solid var(--border);
+      padding: 1.15rem 1.05rem 1.6rem;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+      z-index: 40;
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.3s ease;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.72rem;
+      padding-bottom: 0.95rem;
+      margin-bottom: 0.95rem;
+      border-bottom: 1px solid var(--border);
+    }
+    .brand-logo {
+      width: 40px; height: 40px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #0F2942 0%, #0D9488 100%);
+      color: #fff;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-weight: 800;
+      font-size: 1rem;
+      display: grid;
+      place-items: center;
+      box-shadow: 0 8px 18px -6px rgba(13, 148, 136, 0.55);
+      animation: floatSlow 5s ease-in-out infinite;
+    }
+    .brand-title {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-weight: 800;
+      font-size: 1rem;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+    }
+    .brand-sub {
+      font-size: 0.72rem;
+      color: var(--ink-subtle);
+      font-weight: 500;
+    }
+
+    .sidebar-actions {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 0.45rem;
+      margin-bottom: 0.85rem;
+    }
+    .btn {
+      font-family: inherit;
+      font-size: 0.8rem;
+      font-weight: 600;
+      border-radius: 10px;
+      padding: 0.56rem 0.8rem;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+      transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .btn:hover {
+      border-color: var(--teal);
+      color: var(--teal);
+      transform: translateY(-1px);
+      box-shadow: var(--shadow-sm);
+    }
+    .btn:active { transform: translateY(0) scale(0.98); }
+    .btn-primary {
+      background: linear-gradient(135deg, #0D9488 0%, #0F766E 100%);
+      color: #fff;
+      border-color: transparent;
+      box-shadow: 0 6px 14px -6px rgba(13, 148, 136, 0.65);
+    }
+    .btn-primary:hover {
+      color: #fff;
+      filter: brightness(1.07);
+      box-shadow: 0 10px 20px -8px rgba(13, 148, 136, 0.72);
+    }
+    .btn-icon { width: 38px; padding: 0; font-size: 1rem; }
+
+    .filter-group {
+      margin-bottom: 0.9rem;
+      padding-bottom: 0.85rem;
+      border-bottom: 1px dashed var(--border);
+    }
+    .filter-group:last-of-type { border-bottom: none; }
+    .filter-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.69rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ink-subtle);
+      margin-bottom: 0.42rem;
+    }
+    .filter-value-pill {
+      font-size: 0.68rem;
+      font-weight: 600;
+      text-transform: none;
+      letter-spacing: 0;
+      color: var(--teal);
+      background: var(--teal-glow);
+      padding: 0.1rem 0.45rem;
+      border-radius: 99px;
+    }
+
+    input[type="text"], input[type="date"], select {
+      width: 100%;
+      font-family: inherit;
+      font-size: 0.82rem;
+      color: var(--ink);
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.48rem 0.66rem;
+      outline: none;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+    }
+    input[type="text"]:focus, input[type="date"]:focus, select:focus {
+      border-color: var(--teal);
+      box-shadow: 0 0 0 3px var(--teal-glow);
+      background: var(--surface);
+    }
+    .date-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.4rem; }
+
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      font-size: 0.78rem;
+      color: var(--ink-muted);
+      margin-top: 0.45rem;
+      cursor: pointer;
+      user-select: none;
+    }
+    .check-row input[type="checkbox"] {
+      accent-color: var(--teal);
+      width: 15px; height: 15px;
+      cursor: pointer;
+    }
+
+    /* Multi-select chips box */
+    .multi-box {
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      max-height: 152px;
+      overflow-y: auto;
+      padding: 0.35rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.18rem;
+    }
+    .multi-item {
+      display: flex;
+      align-items: center;
+      gap: 0.42rem;
+      font-size: 0.76rem;
+      color: var(--ink-muted);
+      padding: 0.22rem 0.4rem;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+    .multi-item:hover { background: var(--teal-glow); color: var(--ink); }
+    .multi-item input { accent-color: var(--teal); cursor: pointer; }
+    .multi-mini-actions {
+      display: flex; gap: 0.4rem; margin-top: 0.3rem;
+    }
+    .link-btn {
+      background: none; border: none; padding: 0;
+      font-family: inherit; font-size: 0.72rem; font-weight: 600;
+      color: var(--teal); cursor: pointer; text-decoration: none;
+    }
+    .link-btn:hover { text-decoration: underline; }
+
+    /* Dual Range Slider */
+    .range-wrap { position: relative; height: 28px; display: flex; align-items: center; margin-top: 0.2rem; }
+    .range-track {
+      position: absolute; left: 0; right: 0; height: 5px;
+      background: var(--border); border-radius: 99px;
+    }
+    .range-fill {
+      position: absolute; height: 5px;
+      background: linear-gradient(90deg, var(--teal) 0%, var(--blue) 100%);
+      border-radius: 99px;
+      transition: left 0.06s linear, right 0.06s linear;
+    }
+    .range-wrap input[type="range"] {
+      position: absolute; width: 100%; pointer-events: none;
+      -webkit-appearance: none; appearance: none;
+      background: transparent; margin: 0; height: 24px;
+    }
+    .range-wrap input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none; appearance: none;
+      pointer-events: auto;
+      width: 16px; height: 16px; border-radius: 50%;
+      background: #fff; border: 2.5px solid var(--teal);
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.22);
+      cursor: grab;
+      transition: transform 0.15s ease;
+    }
+    .range-wrap input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.18); }
+    .range-wrap input[type="range"]::-moz-range-thumb {
+      pointer-events: auto;
+      width: 15px; height: 15px; border-radius: 50%;
+      background: #fff; border: 2.5px solid var(--teal);
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.22);
+      cursor: grab;
+    }
+
+    /* Single slider */
+    .single-range {
+      width: 100%; accent-color: var(--teal); cursor: pointer;
+    }
+
+    /* Upload dropzone */
+    .upload-box {
+      border: 1.5px dashed var(--border-strong);
+      border-radius: 10px;
+      padding: 0.6rem;
+      text-align: center;
+      font-size: 0.75rem;
+      color: var(--ink-subtle);
+      background: var(--surface-soft);
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .upload-box:hover { border-color: var(--teal); color: var(--teal); background: var(--teal-glow); }
+
+    /* ── Main Content Area ──────────────────────────────────────────────── */
+    .main {
+      flex: 1;
+      min-width: 0;
+      padding: 1.2rem 1.45rem 2.4rem;
+      max-width: 1520px;
+      margin: 0 auto;
+    }
+
+    /* Mobile top bar */
+    .mobile-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 0.8rem;
+    }
+    .backdrop {
+      display: none;
+      position: fixed; inset: 0;
+      background: rgba(2, 6, 23, 0.55);
+      backdrop-filter: blur(4px);
+      z-index: 35;
+    }
+
+    /* ── Animated Motion-Graphics Hero Banner ───────────────────────────── */
+    .hero {
+      position: relative;
+      border-radius: 20px;
+      padding: 1.85rem 2rem 1.5rem;
+      color: #FFFFFF;
+      margin-bottom: 1.1rem;
+      overflow: hidden;
+      background: linear-gradient(125deg, #071A2F 0%, #0F2942 32%, #0F5E66 68%, #0D9488 100%);
+      background-size: 240% 240%;
+      animation: gradientShift 14s ease infinite, fadeSlideUp 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+      box-shadow: 0 20px 44px -16px rgba(7, 26, 47, 0.52);
+      border: 1px solid rgba(94, 234, 212, 0.22);
+    }
+    .hero::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      width: 38%;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.08), transparent);
+      animation: shimmer 7s ease-in-out infinite;
+      pointer-events: none;
+      z-index: 1;
+    }
+    #heroCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%; height: 100%;
+      pointer-events: none;
+      opacity: 0.72;
+      z-index: 0;
+    }
+    .hero-inner { position: relative; z-index: 2; }
+    .hero-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 1rem;
+    }
+    .hero-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: #99F6E4;
+      margin-bottom: 0.42rem;
+    }
+    .hero h1 {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: clamp(1.42rem, 2.5vw, 2.05rem);
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      line-height: 1.15;
+      margin: 0;
+    }
+    .hero-sub {
+      font-size: 0.92rem;
+      color: rgba(241, 245, 249, 0.88);
+      margin: 0.48rem 0 0;
+      max-width: 720px;
+      line-height: 1.5;
+    }
+    .live-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.48rem;
+      padding: 0.46rem 0.95rem;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.36);
+      border: 1px solid rgba(94, 234, 212, 0.5);
+      backdrop-filter: blur(8px);
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: #CCFBF1;
+      white-space: nowrap;
+    }
+    .live-dot {
+      width: 9px; height: 9px;
+      border-radius: 50%;
+      background: #2DD4BF;
+      animation: pulseDot 2s infinite;
+    }
+    .hero-chips {
+      display: flex; flex-wrap: wrap; gap: 0.45rem;
+      margin-top: 1rem;
+    }
+    .chip {
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 0.25rem 0.68rem;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.13);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      color: #F8FAFC;
+      backdrop-filter: blur(4px);
+    }
+
+    /* Animated Coverage Progress Bar */
+    .coverage-wrap {
+      margin-top: 1.05rem;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+    .coverage-track {
+      flex: 1; height: 7px;
+      background: rgba(255, 255, 255, 0.16);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .coverage-fill {
+      height: 100%; width: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #5EEAD4, #38BDF8, #5EEAD4);
+      background-size: 200% 100%;
+      animation: progressShine 3.2s linear infinite;
+      transition: width 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .coverage-text {
+      font-size: 0.74rem; font-weight: 700; color: #CCFBF1; min-width: 78px; text-align: right;
+    }
+
+    /* ── KPI Cards ──────────────────────────────────────────────────────── */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 0.85rem;
+      margin-bottom: 0.95rem;
+    }
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.0rem 1.15rem;
+      box-shadow: var(--shadow-sm);
+      position: relative;
+      overflow: hidden;
+      animation: fadeSlideUp 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.24s ease, border-color 0.24s ease;
+    }
+    .kpi-card:nth-child(1) { animation-delay: 0.05s; }
+    .kpi-card:nth-child(2) { animation-delay: 0.11s; }
+    .kpi-card:nth-child(3) { animation-delay: 0.17s; }
+    .kpi-card:nth-child(4) { animation-delay: 0.23s; }
+    .kpi-card:nth-child(5) { animation-delay: 0.29s; }
+    .kpi-card:hover {
+      transform: translateY(-4px);
+      border-color: rgba(13, 148, 136, 0.48);
+      box-shadow: var(--shadow-glow);
+    }
+    .kpi-accent {
+      position: absolute; top: 0; left: 0; right: 0; height: 4px;
+    }
+    .kpi-label {
+      font-size: 0.69rem;
+      font-weight: 700;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      color: var(--ink-subtle);
+      margin-bottom: 0.36rem;
+    }
+    .kpi-value {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 1.62rem;
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      color: var(--ink);
+      line-height: 1.15;
+    }
+    .kpi-sub {
+      font-size: 0.77rem;
+      color: var(--ink-muted);
+      margin-top: 0.3rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* ── Active Filter Ribbon ───────────────────────────────────────────── */
+    .filter-ribbon {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.45rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 0.56rem 0.9rem;
+      margin-bottom: 1.0rem;
+      font-size: 0.78rem;
+      color: var(--ink-muted);
+      box-shadow: var(--shadow-sm);
+    }
+    .f-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      background: var(--teal-glow);
+      color: var(--teal);
+      border: 1px solid rgba(13, 148, 136, 0.35);
+      padding: 0.16rem 0.62rem;
+      border-radius: 999px;
+      font-size: 0.73rem;
+      font-weight: 600;
+      animation: fadeSlideUp 0.25s ease both;
+    }
+
+    /* ── Animated Tabs Navigation ───────────────────────────────────────── */
+    .tabs-bar {
+      display: flex;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      gap: 0.35rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 0.35rem;
+      margin-bottom: 1.15rem;
+      box-shadow: var(--shadow-sm);
+      scrollbar-width: none;
+    }
+    .tabs-bar::-webkit-scrollbar { display: none; }
+    .tab-btn {
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--ink-muted);
+      background: transparent;
+      border: none;
+      border-radius: 10px;
+      padding: 0.56rem 0.95rem;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .tab-btn:hover { color: var(--ink); background: var(--surface-soft); }
+    .tab-btn.active {
+      background: linear-gradient(135deg, #0F2942 0%, #0D9488 100%);
+      color: #FFFFFF;
+      box-shadow: 0 6px 14px -6px rgba(13, 148, 136, 0.65);
+    }
+
+    .tab-panel { display: none; }
+    .tab-panel.active {
+      display: block;
+      animation: fadeSlideUp 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    /* ── Insights Row ───────────────────────────────────────────────────── */
+    .insight-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 0.8rem;
+      margin-bottom: 1.05rem;
+    }
+    .insight-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--teal);
+      border-radius: 12px;
+      padding: 0.88rem 1.05rem;
+      box-shadow: var(--shadow-sm);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .insight-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+    .insight-card.navy { border-left-color: #1D4ED8; }
+    .insight-card.amber { border-left-color: var(--amber); }
+    .insight-card.coral { border-left-color: var(--coral); }
+    .insight-title {
+      font-size: 0.69rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--ink-subtle);
+      margin-bottom: 0.3rem;
+    }
+    .insight-body {
+      font-size: 0.84rem;
+      line-height: 1.48;
+      color: var(--ink);
+    }
+
+    /* ── Chart Grid & Cards ─────────────────────────────────────────────── */
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.6rem;
+      margin: 0.2rem 0 0.85rem;
+    }
+    .section-title {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 1.12rem;
+      font-weight: 800;
+      letter-spacing: -0.015em;
+      color: var(--ink);
+      margin: 0;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1.0rem;
+      margin-bottom: 1.0rem;
+    }
+    .grid-1 { margin-bottom: 1.0rem; }
+
+    .chart-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 0.95rem 1rem 0.6rem;
+      box-shadow: var(--shadow-sm);
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease, border-color 0.25s ease;
+      overflow: hidden;
+    }
+    .chart-card:hover {
+      transform: translateY(-3px);
+      box-shadow: var(--shadow-md);
+      border-color: rgba(13, 148, 136, 0.38);
+    }
+    .chart-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      margin-bottom: 0.25rem;
+      padding: 0 0.25rem;
+    }
+    .c-tag {
+      font-size: 0.67rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: 0.18rem 0.58rem;
+      border-radius: 6px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border-strong);
+      color: var(--ink);
+    }
+    .c-tag.bonus {
+      background: rgba(217, 119, 6, 0.14);
+      border-color: rgba(217, 119, 6, 0.45);
+      color: var(--amber);
+    }
+    .c-sub { font-size: 0.76rem; color: var(--ink-subtle); }
+    .plot-box { width: 100%; height: 340px; }
+    .plot-box.tall { height: 390px; }
+    .plot-box.heat { height: 420px; }
+
+    /* Inline control bar inside tabs */
+    .control-bar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 0.75rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 0.85rem 1rem;
+      margin-bottom: 1rem;
+      box-shadow: var(--shadow-sm);
+    }
+    .ctrl-label {
+      display: block;
+      font-size: 0.69rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--ink-subtle);
+      margin-bottom: 0.3rem;
+    }
+
+    /* ── Tables ─────────────────────────────────────────────────────────── */
+    .table-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1rem;
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+    }
+    .table-scroll { overflow-x: auto; max-height: 460px; overflow-y: auto; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.8rem;
+    }
+    th, td {
+      text-align: left;
+      padding: 0.56rem 0.7rem;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    th {
+      position: sticky; top: 0;
+      background: var(--surface-soft);
+      font-size: 0.71rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--ink-subtle);
+      cursor: pointer;
+      z-index: 2;
+    }
+    th:hover { color: var(--teal); }
+    tbody tr { transition: background 0.14s ease; }
+    tbody tr:hover { background: var(--teal-glow); }
+
+    .pagination {
+      display: flex; align-items: center; justify-content: space-between;
+      flex-wrap: wrap; gap: 0.5rem; margin-top: 0.75rem;
+      font-size: 0.78rem; color: var(--ink-subtle);
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 22px; right: 22px;
+      background: #0F2942;
+      color: #fff;
+      padding: 0.68rem 1.1rem;
+      border-radius: 12px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      border: 1px solid rgba(94, 234, 212, 0.4);
+      box-shadow: 0 14px 28px -10px rgba(0, 0, 0, 0.45);
+      transform: translateY(90px);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: 100;
+    }
+    .toast.show { transform: translateY(0); opacity: 1; }
+
+    /* Empty Alert */
+    .empty-banner {
+      display: none;
+      background: rgba(225, 29, 72, 0.10);
+      border: 1px solid rgba(225, 29, 72, 0.35);
+      color: var(--coral);
+      border-radius: 12px;
+      padding: 0.85rem 1.1rem;
+      margin-bottom: 1rem;
+      font-size: 0.86rem;
+      font-weight: 600;
+    }
+
+    /* Footer */
+    .footer {
+      margin-top: 1.8rem;
+      padding-top: 1rem;
+      border-top: 1px solid var(--border);
+      display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.6rem;
+      font-size: 0.78rem;
+      color: var(--ink-subtle);
+    }
+    .footer a { color: var(--teal); text-decoration: none; font-weight: 600; }
+    .footer a:hover { text-decoration: underline; }
+
+    /* ── Docs / About Cards ─────────────────────────────────────────────── */
+    .doc-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.25rem 1.35rem;
+      box-shadow: var(--shadow-sm);
+      font-size: 0.86rem;
+      line-height: 1.62;
+    }
+    .doc-card h3 {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      margin: 0 0 0.6rem;
+      font-size: 1.02rem;
+      color: var(--teal);
+    }
+    .doc-card ul { padding-left: 1.15rem; margin: 0.4rem 0 0; }
+    .doc-card li { margin-bottom: 0.32rem; }
+    .doc-card a { color: var(--teal); font-weight: 600; }
+
+    /* Audit mini metrics */
+    .audit-kpis {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 0.75rem;
+      margin-bottom: 1rem;
+    }
+    .audit-tile {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 0.8rem 0.95rem;
+      box-shadow: var(--shadow-sm);
+    }
+    .audit-tile .k { font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-subtle); }
+    .audit-tile .v { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 1.32rem; font-weight: 800; margin-top: 0.2rem; }
+
+    /* ── Responsive Breakpoints ─────────────────────────────────────────── */
+    @media (max-width: 1180px) {
+      .kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+    @media (max-width: 960px) {
+      .grid-2 { grid-template-columns: 1fr; }
+      .sidebar {
+        position: fixed; left: 0; top: 0;
+        transform: translateX(-105%);
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+      }
+      .sidebar.open { transform: translateX(0); }
+      .backdrop.open { display: block; }
+      .mobile-bar { display: flex; }
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .main { padding: 0.9rem 0.9rem 2rem; }
+    }
+    @media (max-width: 520px) {
+      .kpi-grid { grid-template-columns: 1fr; }
+      .hero { padding: 1.3rem 1.2rem; }
+    }
+  </style>
+</head>
+<body>
+  <div class="backdrop" id="backdrop"></div>
+  <div class="app-shell">
+
+    <!-- ── SIDEBAR: ALL 6 LINKED FILTERS ──────────────────────────────── -->
+    <aside class="sidebar" id="sidebar" aria-label="Dashboard Filters">
+      <div class="brand">
+        <div class="brand-logo">US</div>
+        <div>
+          <div class="brand-title">UrbanStay Analytics</div>
+          <div class="brand-sub">Interactive EDA Dashboard</div>
+        </div>
+      </div>
+
+      <div class="sidebar-actions">
+        <button class="btn btn-primary" id="btnReset" type="button">↺ Reset All Filters</button>
+        <button class="btn btn-icon" id="btnTheme" type="button" title="Toggle Dark / Light Theme" aria-label="Toggle Theme">🌙</button>
+      </div>
+
+      <!-- Filter 1: Search / Keyword -->
+      <div class="filter-group">
+        <div class="filter-label">1. Search / Keyword</div>
+        <input type="text" id="fltSearch" placeholder="e.g. Ballard, Loft, Exempt, Sarah…" />
+      </div>
+
+      <!-- Filter 2: Date Range -->
+      <div class="filter-group">
+        <div class="filter-label">2. Date / Time Range</div>
+        <div class="date-grid">
+          <input type="date" id="fltDateStart" aria-label="Start date" />
+          <input type="date" id="fltDateEnd" aria-label="End date" />
+        </div>
+        <label class="check-row">
+          <input type="checkbox" id="fltIncludeNullDates" checked />
+          <span>Include unreviewed listings (no date)</span>
+        </label>
+      </div>
+
+      <!-- Filter 3: Category Dropdown -->
+      <div class="filter-group">
+        <div class="filter-label">3. Category Filter <span id="catRoleLbl" class="filter-value-pill">Room Type</span></div>
+        <select id="fltCategory"></select>
+      </div>
+
+      <!-- Filter 4: Multi-Select -->
+      <div class="filter-group">
+        <div class="filter-label">4. Multi-Select <span id="multiCountPill" class="filter-value-pill">17 / 17</span></div>
+        <div class="multi-box" id="fltMultiBox"></div>
+        <div class="multi-mini-actions">
+          <button type="button" class="link-btn" id="btnMultiAll">Select all</button>
+          <span style="color:var(--border-strong)">·</span>
+          <button type="button" class="link-btn" id="btnMultiNone">Clear</button>
+        </div>
+      </div>
+
+      <!-- Filter 5: Numerical Range Slider -->
+      <div class="filter-group">
+        <div class="filter-label">5. Numerical Range <span id="numRangePill" class="filter-value-pill">$0 – $9,803</span></div>
+        <select id="fltNumCol" style="margin-bottom:0.45rem;"></select>
+        <div class="range-wrap">
+          <div class="range-track"></div>
+          <div class="range-fill" id="rangeFill"></div>
+          <input type="range" id="fltNumMin" />
+          <input type="range" id="fltNumMax" />
+        </div>
+        <label class="check-row" style="margin-top:0.35rem;">
+          <input type="checkbox" id="fltExcludeOutliers" />
+          <span>Exclude IQR price outliers (&gt; $547)</span>
+        </label>
+      </div>
+
+      <!-- Optional extra nights filter -->
+      <div class="filter-group" id="nightsGroup">
+        <div class="filter-label">Max Minimum Nights <span id="nightsPill" class="filter-value-pill">≤ 730</span></div>
+        <input type="range" class="single-range" id="fltMaxNights" min="1" max="730" value="730" />
+      </div>
+
+      <!-- Drop-in CSV Upload -->
+      <div class="filter-group">
+        <div class="filter-label">Drop-In Dataset (Optional)</div>
+        <label class="upload-box" for="csvUpload">
+          📂 Upload any CSV to swap live data
+          <input type="file" id="csvUpload" accept=".csv" hidden />
+        </label>
+      </div>
+
+      <p style="font-size:0.72rem;color:var(--ink-subtle);line-height:1.45;margin:0.35rem 0 0;">
+        <strong>6 Linked Filters Active:</strong> Every change simultaneously updates all KPI cards, all 10 required charts, bonus charts, insights &amp; the table.
+      </p>
+    </aside>
+
+    <!-- ── MAIN CONTENT ───────────────────────────────────────────────── -->
+    <main class="main">
+      <div class="mobile-bar">
+        <button class="btn" id="btnOpenMenu" type="button">☰ Filters</button>
+        <span style="font-family:'Plus Jakarta Sans',sans-serif;font-weight:800;font-size:0.95rem;">UrbanStay Analytics</span>
+        <button class="btn btn-icon" id="btnThemeMobile" type="button" aria-label="Toggle Theme">🌙</button>
+      </div>
+
+      <!-- Motion-Graphics Hero -->
+      <header class="hero">
+        <canvas id="heroCanvas" aria-hidden="true"></canvas>
+        <div class="hero-inner">
+          <div class="hero-top">
+            <div>
+              <div class="hero-eyebrow">⚡ Exploratory Data Analysis · Live Interactive Platform</div>
+              <h1 id="heroTitle">Seattle Short-Term Rental Analytics</h1>
+              <p class="hero-sub" id="heroSub">
+                Explore pricing dynamics, neighbourhood demand, regulatory compliance, and 13-year review trends across Seattle's Airbnb market with real-time synchronized filters and motion analytics.
+              </p>
+            </div>
+            <div class="live-badge">
+              <span class="live-dot"></span>
+              <span id="liveCount">Showing 7,657 of 7,657</span>
+            </div>
+          </div>
+
+          <div class="hero-chips">
+            <span class="chip">📁 Inside Airbnb • Sep 2026</span>
+            <span class="chip">📜 License: CC BY 4.0</span>
+            <span class="chip">📊 10 Required + 2 Bonus Charts</span>
+            <span class="chip">🔗 6 Linked Filters</span>
+            <span class="chip">🐍 Pandas · Matplotlib · Seaborn Companion</span>
+          </div>
+
+          <div class="coverage-wrap">
+            <div class="coverage-track"><div class="coverage-fill" id="coverageFill"></div></div>
+            <div class="coverage-text" id="coverageText">100.0% view</div>
+          </div>
+        </div>
+      </header>
+
+      <!-- KPI Cards with Rolling Counter Motion -->
+      <section class="kpi-grid" aria-label="Key Performance Indicators">
+        <article class="kpi-card">
+          <div class="kpi-accent" style="background:linear-gradient(90deg,#0D9488,#2DD4BF);"></div>
+          <div class="kpi-label">Total Records</div>
+          <div class="kpi-value" id="kpiCount">7,657</div>
+          <div class="kpi-sub" id="kpiCountSub">100.0% of dataset</div>
+        </article>
+        <article class="kpi-card">
+          <div class="kpi-accent" style="background:linear-gradient(90deg,#0F2942,#2563EB);"></div>
+          <div class="kpi-label" id="kpiAvgLbl">Average Price</div>
+          <div class="kpi-value" id="kpiAvg">$0</div>
+          <div class="kpi-sub" id="kpiAvgSub">Median: $0</div>
+        </article>
+        <article class="kpi-card">
+          <div class="kpi-accent" style="background:linear-gradient(90deg,#E11D48,#FB7185);"></div>
+          <div class="kpi-label" id="kpiMaxLbl">Highest Price</div>
+          <div class="kpi-value" id="kpiMax">$0</div>
+          <div class="kpi-sub" id="kpiMaxSub">Peak value</div>
+        </article>
+        <article class="kpi-card">
+          <div class="kpi-accent" style="background:linear-gradient(90deg,#2563EB,#38BDF8);"></div>
+          <div class="kpi-label" id="kpiMinLbl">Lowest Price</div>
+          <div class="kpi-value" id="kpiMin">$0</div>
+          <div class="kpi-sub" id="kpiMinSub">Minimum value</div>
+        </article>
+        <article class="kpi-card">
+          <div class="kpi-accent" style="background:linear-gradient(90deg,#D97706,#FBBF24);"></div>
+          <div class="kpi-label">Avg Availability</div>
+          <div class="kpi-value" id="kpiAvail">0 d</div>
+          <div class="kpi-sub" id="kpiAvailSub">Avg 0 reviews/listing</div>
+        </article>
+      </section>
+
+      <!-- Active Filter Ribbon -->
+      <div class="filter-ribbon" id="filterRibbon">
+        <strong>Active Filters:</strong>
+        <span class="f-pill">All records shown (default view)</span>
+      </div>
+
+      <div class="empty-banner" id="emptyBanner">
+        ⚠ No records match the current filter combination. Click <strong>Reset All Filters</strong> in the sidebar to restore the dataset.
+      </div>
+
+      <!-- Animated Tabs -->
+      <nav class="tabs-bar" role="tablist" aria-label="Dashboard Sections">
+        <button class="tab-btn active" data-tab="overview" role="tab">🏠 Overview</button>
+        <button class="tab-btn" data-tab="distributions" role="tab">📈 Distributions</button>
+        <button class="tab-btn" data-tab="trends" role="tab">⏱ Time &amp; Trends</button>
+        <button class="tab-btn" data-tab="relationships" role="tab">🔗 Relationships</button>
+        <button class="tab-btn" data-tab="bonus" role="tab">🚀 Bonus &amp; Map</button>
+        <button class="tab-btn" data-tab="all10" role="tab">🗂 All 10 Charts</button>
+        <button class="tab-btn" data-tab="quality" role="tab">🧹 Data Quality &amp; Table</button>
+        <button class="tab-btn" data-tab="about" role="tab">ℹ️ About &amp; Docs</button>
+      </nav>
+
+      <!-- TAB 1: OVERVIEW -->
+      <section class="tab-panel active" id="tab-overview">
+        <div class="section-head"><h2 class="section-title">Executive Insights (Live)</h2></div>
+        <div class="insight-grid" id="insightsGrid"></div>
+
+        <div class="grid-2">
+          <div class="chart-card">
+            <div class="chart-meta"><span class="c-tag">Chart #1 • Pie / Donut</span><span class="c-sub">Share by Room Type</span></div>
+            <div class="plot-box" id="ovPie"></div>
+          </div>
+          <div class="chart-card">
+            <div class="chart-meta"><span class="c-tag">Chart #9 • Count Plot</span><span class="c-sub">Volume by District</span></div>
+            <div class="plot-box" id="ovCount"></div>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="chart-card">
+            <div class="chart-meta"><span class="c-tag">Chart #4 • Bar Chart</span><span class="c-sub">Top 12 Neighbourhoods (Median Price)</span></div>
+            <div class="plot-box tall" id="ovBar"></div>
+          </div>
+          <div class="chart-card">
+            <div class="chart-meta"><span class="c-tag">Chart #3 • Line Chart</span><span class="c-sub">Monthly Review Activity + 6-Mo Avg</span></div>
+            <div class="plot-box tall" id="ovLine"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: DISTRIBUTIONS -->
+      <section class="tab-panel" id="tab-distributions">
+        <div class="control-bar">
+          <div>
+            <label class="ctrl-label" for="distMetric">Numerical Metric</label>
+            <select id="distMetric"></select>
+          </div>
+          <div>
+            <label class="ctrl-label" for="distGroup">Group By Category</label>
+            <select id="distGroup"></select>
+          </div>
+          <div>
+            <label class="ctrl-label" for="distBins">Histogram Bins (<span id="binsVal">30</span>)</label>
+            <input type="range" class="single-range" id="distBins" min="10" max="60" step="5" value="30" />
+          </div>
+        </div>
+        <div class="chart-card grid-1">
+          <div class="chart-meta"><span class="c-tag">Chart #2 • Histogram</span><span class="c-sub">Frequency distribution with mean &amp; median lines</span></div>
+          <div class="plot-box" id="distHist"></div>
+        </div>
+        <div class="grid-2">
+          <div class="chart-card">
+            <div class="chart-meta"><span class="c-tag">Chart #6 • Box Plot</span><span class="c-sub">Quartiles, median &amp; outliers</span></div>
+            <div class="plot-box tall" id="distBox"></div>
+          </div>
+          <div class="chart-card">
+            <div class="chart-meta"><span class="c-tag">Chart #10 • Violin Plot</span><span class="c-sub">Probability density &amp; spread</span></div>
+            <div class="plot-box tall" id="distViolin"></div>
+          </div>
+        </div>
+        <div class="table-card">
+          <div class="section-head"><h3 class="section-title" style="font-size:0.95rem;">Descriptive Statistics Summary (by Group)</h3></div>
+          <div class="table-scroll"><table id="statsTable"><thead></thead><tbody></tbody></table></div>
+        </div>
+      </section>
+
+      <!-- TAB 3: TIME & TRENDS -->
+      <section class="tab-panel" id="tab-trends">
+        <div class="control-bar">
+          <div>
+            <label class="ctrl-label" for="tsMode">Line Chart Mode</label>
+            <select id="tsMode">
+              <option value="count">Listing Count (Volume)</option>
+              <option value="mean">Average Nightly Price ($)</option>
+              <option value="median">Median Nightly Price ($)</option>
+            </select>
+          </div>
+          <div>
+            <label class="ctrl-label" for="tsStack">Area Chart Breakdown</label>
+            <select id="tsStack">
+              <option value="total">Total Cumulative</option>
+              <option value="room_type">Stacked by Room Type</option>
+              <option value="license_status">Stacked by License Status</option>
+            </select>
+          </div>
+        </div>
+        <div class="chart-card grid-1">
+          <div class="chart-meta"><span class="c-tag">Chart #3 • Line Chart</span><span class="c-sub">Monthly trend &amp; 6-month rolling average</span></div>
+          <div class="plot-box" id="trLine"></div>
+        </div>
+        <div class="grid-2">
+          <div class="chart-card">
+            <div class="chart-meta"><span class="c-tag">Chart #8 • Area Chart</span><span class="c-sub">Cumulative growth over time</span></div>
+            <div class="plot-box tall" id="trArea"></div>
+          </div>
+          <div class="chart-card">
+            <div class="chart-meta"><span class="c-tag">Chart #4 • Bar Chart</span><span class="c-sub">Median price by review year</span></div>
+            <div class="plot-box tall" id="trYearBar"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: RELATIONSHIPS -->
+      <section class="tab-panel" id="tab-relationships">
+        <div class="control-bar">
+          <div>
+            <label class="ctrl-label" for="scX">Scatter X-Axis</label>
+            <select id="scX"></select>
+          </div>
+          <div>
+            <label class="ctrl-label" for="scY">Scatter Y-Axis</label>
+            <select id="scY"></select>
+          </div>
+          <div>
+            <label class="ctrl-label" for="scHue">Color By (Hue)</label>
+            <select id="scHue">
+              <option value="room_type">Room Type</option>
+              <option value="license_status">License Status</option>
+              <option value="none">None (Single Color)</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="chart-card">
+            <div class="chart-meta"><span class="c-tag">Chart #5 • Scatter Plot</span><span class="c-sub" id="pearsonSub">OLS linear trendline &amp; Pearson r</span></div>
+            <div class="plot-box heat" id="relScatter"></div>
+          </div>
+          <div class="chart-card">
+            <div class="chart-meta"><span class="c-tag">Chart #7 • Heatmap</span><span class="c-sub">Pearson correlation matrix</span></div>
+            <div class="plot-box heat" id="relHeatmap"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 5: BONUS & GEO MAP -->
+      <section class="tab-panel" id="tab-bonus">
+        <div class="control-bar">
+          <div>
+            <label class="ctrl-label" for="bubbleMode">Bubble Chart Mode</label>
+            <select id="bubbleMode">
+              <option value="geo">Geographic Seattle Map (Lat / Lon)</option>
+              <option value="segment">Aggregated District Bubble View</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="chart-card">
+            <div class="chart-meta"><span class="c-tag bonus">Bonus • Bubble Chart</span><span class="c-sub">Spatial pricing &amp; volume clusters</span></div>
+            <div class="plot-box heat" id="bnBubble"></div>
+          </div>
+          <div class="chart-card">
+            <div class="chart-meta"><span class="c-tag bonus">Bonus • Funnel Chart</span><span class="c-sub">Listing readiness &amp; activity funnel</span></div>
+            <div class="plot-box heat" id="bnFunnel"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 6: ALL 10 REQUIRED CHARTS -->
+      <section class="tab-panel" id="tab-all10">
+        <div class="section-head">
+          <h2 class="section-title">All 10 Required Charts — Synchronized One-Glance View</h2>
+          <span class="c-sub">Every chart below updates simultaneously with sidebar filters</span>
+        </div>
+        <div class="grid-2">
+          <div class="chart-card"><div class="chart-meta"><span class="c-tag">#1 • Pie Chart</span><span class="c-sub">Room type share</span></div><div class="plot-box" id="a1"></div></div>
+          <div class="chart-card"><div class="chart-meta"><span class="c-tag">#2 • Histogram</span><span class="c-sub">Nightly price frequency</span></div><div class="plot-box" id="a2"></div></div>
+          <div class="chart-card"><div class="chart-meta"><span class="c-tag">#3 • Line Chart</span><span class="c-sub">Monthly trend over time</span></div><div class="plot-box" id="a3"></div></div>
+          <div class="chart-card"><div class="chart-meta"><span class="c-tag">#4 • Bar Chart</span><span class="c-sub">District median price</span></div><div class="plot-box" id="a4"></div></div>
+          <div class="chart-card"><div class="chart-meta"><span class="c-tag">#5 • Scatter Plot</span><span class="c-sub">Price vs Reviews/Month</span></div><div class="plot-box" id="a5"></div></div>
+          <div class="chart-card"><div class="chart-meta"><span class="c-tag">#6 • Box Plot</span><span class="c-sub">Spread &amp; outliers</span></div><div class="plot-box" id="a6"></div></div>
+          <div class="chart-card"><div class="chart-meta"><span class="c-tag">#7 • Heatmap</span><span class="c-sub">Correlation matrix</span></div><div class="plot-box heat" id="a7"></div></div>
+          <div class="chart-card"><div class="chart-meta"><span class="c-tag">#8 • Area Chart</span><span class="c-sub">Cumulative growth</span></div><div class="plot-box heat" id="a8"></div></div>
+          <div class="chart-card"><div class="chart-meta"><span class="c-tag">#9 • Count Plot</span><span class="c-sub">District volume</span></div><div class="plot-box" id="a9"></div></div>
+          <div class="chart-card"><div class="chart-meta"><span class="c-tag">#10 • Violin Plot</span><span class="c-sub">Price density by room type</span></div><div class="plot-box" id="a10"></div></div>
+        </div>
+      </section>
+
+      <!-- TAB 7: DATA QUALITY & TABLE -->
+      <section class="tab-panel" id="tab-quality">
+        <div class="audit-kpis" id="auditKpis"></div>
+        <div class="grid-2">
+          <div class="chart-card">
+            <div class="chart-meta"><span class="c-tag">Audit • Missingness</span><span class="c-sub">Before vs. After Pandas cleaning</span></div>
+            <div class="plot-box" id="qaMissing"></div>
+          </div>
+          <div class="table-card">
+            <div class="section-head"><h3 class="section-title" style="font-size:0.95rem;">Cleaning Pipeline Log</h3></div>
+            <div class="table-scroll" style="max-height:325px;"><table id="auditLogTable"><thead><tr><th>Step</th><th>Column</th><th>Action</th></tr></thead><tbody></tbody></table></div>
+          </div>
+        </div>
+        <div class="table-card">
+          <div class="section-head">
+            <h3 class="section-title" style="font-size:0.95rem;">Filtered Listings Explorer</h3>
+            <button class="btn btn-primary" id="btnExportCsv" type="button">⬇ Download Filtered CSV</button>
+          </div>
+          <div class="table-scroll"><table id="dataTable"><thead></thead><tbody></tbody></table></div>
+          <div class="pagination">
+            <span id="pageInfo">Page 1</span>
+            <div style="display:flex;gap:0.4rem;">
+              <button class="btn" id="btnPrevPage" type="button">← Prev</button>
+              <button class="btn" id="btnNextPage" type="button">Next →</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 8: ABOUT & DOCS -->
+      <section class="tab-panel" id="tab-about">
+        <div class="grid-2">
+          <div class="doc-card">
+            <h3>Dataset Source &amp; Open License</h3>
+            <ul>
+              <li><strong>Dataset:</strong> Seattle Airbnb Listings (<code>data/listings.csv</code>, unmodified original file)</li>
+              <li><strong>Snapshot Date:</strong> 20 September 2026</li>
+              <li><strong>Size:</strong> 7,657 rows × 19 columns (spanning 2013-12-11 → 2026-09-21)</li>
+              <li><strong>Source:</strong> <a href="https://insideairbnb.com/get-the-data/" target="_blank" rel="noopener">Inside Airbnb — Get the Data</a></li>
+              <li><strong>License:</strong> <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution 4.0 (CC BY 4.0)</a></li>
+            </ul>
+          </div>
+          <div class="doc-card">
+            <h3>Project Stack &amp; Deliverables</h3>
+            <ul>
+              <li><strong>Python Companion:</strong> <code>filters.py</code> (Pandas cleaning), <code>charts.py</code> (Matplotlib &amp; Seaborn), <code>app.py</code> (Streamlit), <code>notebooks/analysis.ipynb</code></li>
+              <li><strong>Interactive Web Frontend:</strong> Motion-rich HTML5 + CSS3 + JavaScript + Plotly.js (this website, GitHub Pages ready!)</li>
+              <li><strong>All 10 Required Charts:</strong> Pie, Histogram, Line, Bar, Scatter, Box, Heatmap, Area, Count, Violin + Bonus Geo Bubble &amp; Funnel</li>
+              <li><strong>All 6 Linked Filters:</strong> Search, Date Range, Category, Multi-Select, Numeric Range Slider &amp; One-Click Reset</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <footer class="footer">
+        <span><strong>UrbanStay Analytics</strong> · Data Visualization Dashboard Project · Course: Exploratory Data Analysis</span>
+        <span>Data: <a href="https://insideairbnb.com/" target="_blank" rel="noopener">Inside Airbnb Seattle</a> (CC BY 4.0) · Built with Python, Pandas, Matplotlib, Seaborn &amp; Plotly</span>
+      </footer>
+    </main>
+  </div>
+
+  <div class="toast" id="toast">Filters reset to default view</div>
+
+  <script>
+  (() => {
+    "use strict";
+
+    // ── Palette matching charts.py ──────────────────────────────────────────
+    const PALETTE = ["#0D9488", "#0F2942", "#2563EB", "#D97706", "#E11D48", "#6366F1", "#0891B2", "#059669"];
+    const CURRENCY_COLS = new Set(["price", "cost", "revenue", "amount", "sales"]);
+    const NICE_NAMES = {
+      price: "Nightly Price ($)",
+      minimum_nights: "Minimum Nights",
+      number_of_reviews: "Total Reviews",
+      reviews_per_month: "Reviews / Month",
+      availability_365: "Availability (Days/Yr)",
+      calculated_host_listings_count: "Host Listings",
+      number_of_reviews_ltm: "Reviews (Last 12m)",
+      room_type: "Room Type",
+      neighbourhood_group: "Neighbourhood Group",
+      neighbourhood: "Neighbourhood",
+      license_status: "License Status",
+      last_review: "Last Review Date"
+    };
+    const pretty = c => NICE_NAMES[c] || c.replace(/_/g, " ").replace(/\b\w/g, m => m.toUpperCase());
+    const isCur = c => CURRENCY_COLS.has(String(c || "").toLowerCase());
+    const fmtNum = (v, c) => {
+      if (!Number.isFinite(v)) return "—";
+      if (isCur(c)) return "$" + Math.round(v).toLocaleString();
+      return Math.abs(v) >= 100 ? Math.round(v).toLocaleString() : v.toFixed(2);
+    };
+
+    // ── Animated Hero Particle Constellation (Motion Graphics) ──────────────
+    function startHeroCanvas() {
+      const canvas = document.getElementById("heroCanvas");
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d");
+      const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      let w = 0, h = 0, nodes = [];
+      const COUNT = 44;
+
+      function resize() {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        w = canvas.width = Math.max(rect.width, 320);
+        h = canvas.height = Math.max(rect.height, 180);
+        if (!nodes.length) {
+          nodes = Array.from({ length: COUNT }, () => ({
+            x: Math.random() * w,
+            y: Math.random() * h,
+            vx: (Math.random() - 0.5) * 0.48,
+            vy: (Math.random() - 0.5) * 0.36,
+            r: 1.5 + Math.random() * 2.2,
+          }));
+        }
+      }
+      resize();
+      window.addEventListener("resize", resize);
+
+      function draw() {
+        ctx.clearRect(0, 0, w, h);
+        for (let i = 0; i < nodes.length; i++) {
+          const a = nodes[i];
+          if (!reduceMotion) {
+            a.x += a.vx; a.y += a.vy;
+            if (a.x < 0 || a.x > w) a.vx *= -1;
+            if (a.y < 0 || a.y > h) a.vy *= -1;
+          }
+          ctx.beginPath();
+          ctx.arc(a.x, a.y, a.r, 0, Math.PI * 2);
+          ctx.fillStyle = "rgba(153, 246, 228, 0.55)";
+          ctx.fill();
+          for (let j = i + 1; j < nodes.length; j++) {
+            const b = nodes[j];
+            const dx = a.x - b.x, dy = a.y - b.y;
+            const d = Math.hypot(dx, dy);
+            if (d < 118) {
+              ctx.beginPath();
+              ctx.moveTo(a.x, a.y);
+              ctx.lineTo(b.x, b.y);
+              ctx.strokeStyle = `rgba(94, 234, 212, ${(1 - d / 118) * 0.22})`;
+              ctx.lineWidth = 1;
+              ctx.stroke();
+            }
+          }
+        }
+        if (!reduceMotion) requestAnimationFrame(draw);
+      }
+      draw();
+    }
+
+    // ── Toast & Theme ───────────────────────────────────────────────────────
+    let toastTimer;
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
+    }
+
+    function cssVar(name) {
+      return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    }
+
+    // ── State ───────────────────────────────────────────────────────────────
+    let allRows = [];
+    let filteredRows = [];
+    let cols = [];
+    let audit = {};
+    let numericCols = ["price", "minimum_nights", "number_of_reviews", "reviews_per_month", "availability_365", "calculated_host_listings_count", "number_of_reviews_ltm"];
+    let categoryCol = "room_type";
+    let multiCol = "neighbourhood_group";
+    let activeTab = "overview";
+    let page = 1;
+    const PAGE_SIZE = 25;
+    let sortKey = "price";
+    let sortDir = -1;
+    let prevKpis = { count: 0, avg: 0, max: 0, min: 0, avail: 0 };
+
+    function parseEmbeddedData() {
+      const raw = window.URBANSTAY_DATA;
+      if (!raw) throw new Error("Data bundle failed to load.");
+      cols = raw.cols;
+      audit = raw.audit;
+      allRows = raw.rows.map(arr => {
+        const obj = {};
+        cols.forEach((c, i) => { obj[c] = arr[i]; });
+        obj._search = `${obj.name} ${obj.host_name} ${obj.neighbourhood} ${obj.neighbourhood_group} ${obj.room_type} ${obj.license_status}`.toLowerCase();
+        return obj;
+      });
+    }
+
+    // Simple CSV parser for drop-in upload support
+    function parseCSV(text) {
+      const lines = text.replace(/\r/g, "").split("\n").filter(Boolean);
+      const splitLine = line => {
+        const out = []; let cur = "", q = false;
+        for (let i = 0; i < line.length; i++) {
+          const ch = line[i];
+          if (ch === '"') { q = !q; }
+          else if (ch === "," && !q) { out.push(cur.trim()); cur = ""; }
+          else cur += ch;
+        }
+        out.push(cur.trim());
+        return out;
+      };
+      const headers = splitLine(lines[0]);
+      return lines.slice(1).map(l => {
+        const vals = splitLine(l);
+        const o = {};
+        headers.forEach((h, i) => {
+          const v = vals[i] ?? "";
+          const n = Number(v);
+          o[h] = (v !== "" && Number.isFinite(n)) ? n : v;
+        });
+        o._search = Object.values(o).join(" ").toLowerCase();
+        return o;
+      });
+    }
+
+    // ── Initialize Filters UI ───────────────────────────────────────────────
+    function initControls() {
+      const dates = allRows.map(r => r.last_review).filter(Boolean).sort();
+      const minD = dates[0] || "2013-01-01", maxD = dates[dates.length - 1] || "2026-12-31";
+      document.getElementById("fltDateStart").value = minD;
+      document.getElementById("fltDateStart").min = minD;
+      document.getElementById("fltDateStart").max = maxD;
+      document.getElementById("fltDateEnd").value = maxD;
+      document.getElementById("fltDateEnd").min = minD;
+      document.getElementById("fltDateEnd").max = maxD;
+
+      const cats = [...new Set(allRows.map(r => String(r[categoryCol] ?? "")))].filter(Boolean).sort();
+      const catSel = document.getElementById("fltCategory");
+      catSel.innerHTML = `<option value="All">All (${cats.length})</option>` + cats.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join("");
+
+      const multis = [...new Set(allRows.map(r => String(r[multiCol] ?? "")))].filter(Boolean).sort();
+      const mBox = document.getElementById("fltMultiBox");
+      mBox.innerHTML = multis.map(m => `<label class="multi-item"><input type="checkbox" value="${esc(m)}" checked /><span>${esc(m)}</span></label>`).join("");
+
+      const defNum = numericCols.includes("price") ? "price" : (numericCols[0] || "");
+      const defNum2 = numericCols.includes("reviews_per_month") ? "reviews_per_month" : (numericCols[1] || defNum);
+      const numSel = document.getElementById("fltNumCol");
+      numSel.innerHTML = numericCols.map(c => `<option value="${c}">${pretty(c)}</option>`).join("");
+      if (defNum) numSel.value = defNum;
+
+      const distMetric = document.getElementById("distMetric");
+      distMetric.innerHTML = numericCols.map(c => `<option value="${c}">${pretty(c)}</option>`).join("");
+      if (defNum) distMetric.value = defNum;
+
+      const distGroup = document.getElementById("distGroup");
+      const groupOpts = ["room_type", "neighbourhood_group", "license_status"].filter(c => cols.includes(c));
+      if (!groupOpts.length && categoryCol) groupOpts.push(categoryCol);
+      distGroup.innerHTML = groupOpts.map(c => `<option value="${c}">${pretty(c)}</option>`).join("");
+
+      const scX = document.getElementById("scX"), scY = document.getElementById("scY");
+      scX.innerHTML = numericCols.map(c => `<option value="${c}">${pretty(c)}</option>`).join("");
+      scY.innerHTML = numericCols.map(c => `<option value="${c}">${pretty(c)}</option>`).join("");
+      if (defNum) scX.value = defNum;
+      if (defNum2) scY.value = defNum2;
+      document.getElementById("catRoleLbl").textContent = pretty(categoryCol);
+
+      syncNumericBounds(true);
+      syncNightsBounds(true);
+      renderAuditStatic();
+    }
+
+    function syncNumericBounds(reset = false) {
+      const col = document.getElementById("fltNumCol").value;
+      const vals = allRows.map(r => Number(r[col])).filter(Number.isFinite);
+      const lo = Math.floor(Math.min(...vals)), hi = Math.ceil(Math.max(...vals));
+      const minEl = document.getElementById("fltNumMin"), maxEl = document.getElementById("fltNumMax");
+      const step = (hi - lo) > 200 ? 1 : ((hi - lo) > 20 ? 0.5 : 0.1);
+      minEl.min = maxEl.min = lo;
+      minEl.max = maxEl.max = hi;
+      minEl.step = maxEl.step = step;
+      if (reset) { minEl.value = lo; maxEl.value = hi; }
+      updateRangeFill();
+    }
+
+    function updateRangeFill() {
+      const minEl = document.getElementById("fltNumMin"), maxEl = document.getElementById("fltNumMax");
+      let lo = Number(minEl.value), hi = Number(maxEl.value);
+      if (lo > hi) { const t = lo; lo = hi; hi = t; }
+      const min = Number(minEl.min), max = Number(minEl.max);
+      const pL = max > min ? ((lo - min) / (max - min)) * 100 : 0;
+      const pR = max > min ? ((max - hi) / (max - min)) * 100 : 0;
+      const fill = document.getElementById("rangeFill");
+      fill.style.left = pL + "%";
+      fill.style.right = pR + "%";
+      const col = document.getElementById("fltNumCol").value;
+      document.getElementById("numRangePill").textContent = `${fmtNum(lo, col)} – ${fmtNum(hi, col)}`;
+    }
+
+    function syncNightsBounds(reset = false) {
+      const grp = document.getElementById("nightsGroup");
+      if (!cols.includes("minimum_nights")) { grp.style.display = "none"; return; }
+      grp.style.display = "block";
+      const maxN = Math.max(...allRows.map(r => Number(r.minimum_nights) || 1));
+      const el = document.getElementById("fltMaxNights");
+      el.max = maxN;
+      if (reset) el.value = maxN;
+      document.getElementById("nightsPill").textContent = `≤ ${Number(el.value).toLocaleString()}`;
+    }
+
+    // ── Filtering Engine (All 6 Filters Simultaneously) ─────────────────────
+    function getMultiSelected() {
+      return [...document.querySelectorAll("#fltMultiBox input[type=checkbox]:checked")].map(x => x.value);
+    }
+
+    function applyFilters() {
+      const q = document.getElementById("fltSearch").value.trim().toLowerCase();
+      const ds = document.getElementById("fltDateStart").value;
+      const de = document.getElementById("fltDateEnd").value;
+      const incNull = document.getElementById("fltIncludeNullDates").checked;
+      const cat = document.getElementById("fltCategory").value;
+      const multiSet = new Set(getMultiSelected());
+      const numCol = document.getElementById("fltNumCol").value;
+      let lo = Number(document.getElementById("fltNumMin").value);
+      let hi = Number(document.getElementById("fltNumMax").value);
+      if (lo > hi) [lo, hi] = [hi, lo];
+      const exclOut = document.getElementById("fltExcludeOutliers").checked;
+      const iqrCap = audit.price_iqr_upper || Infinity;
+      const maxN = cols.includes("minimum_nights") ? Number(document.getElementById("fltMaxNights").value) : Infinity;
+
+      const totalMulti = document.querySelectorAll("#fltMultiBox input[type=checkbox]").length;
+      document.getElementById("multiCountPill").textContent = `${multiSet.size} / ${totalMulti}`;
+      document.getElementById("nightsPill").textContent = `≤ ${maxN.toLocaleString()}`;
+
+      filteredRows = allRows.filter(r => {
+        if (q && !r._search.includes(q)) return false;
+        if (cat !== "All" && String(r[categoryCol]) !== cat) return false;
+        if (!multiSet.has(String(r[multiCol]))) return false;
+        const nv = Number(r[numCol]);
+        if (Number.isFinite(nv) && (nv < lo || nv > hi)) return false;
+        if (exclOut && Number(r.price) > iqrCap) return false;
+        if (cols.includes("minimum_nights") && Number(r.minimum_nights) > maxN) return false;
+        if (r.last_review) {
+          if (ds && r.last_review < ds) return false;
+          if (de && r.last_review > de) return false;
+        } else if (!incNull) {
+          return false;
+        }
+        return true;
+      });
+
+      // Update live ribbon & hero counter
+      const pct = allRows.length ? (filteredRows.length / allRows.length) * 100 : 0;
+      document.getElementById("liveCount").textContent = `Showing ${filteredRows.length.toLocaleString()} of ${allRows.length.toLocaleString()}`;
+      document.getElementById("coverageFill").style.width = `${pct.toFixed(1)}%`;
+      document.getElementById("coverageText").textContent = `${pct.toFixed(1)}% view`;
+      document.getElementById("emptyBanner").style.display = filteredRows.length ? "none" : "block";
+
+      const pills = [];
+      if (q) pills.push(`Keyword: “${esc(q)}”`);
+      const dStartEl = document.getElementById("fltDateStart"), dEndEl = document.getElementById("fltDateEnd");
+      if (ds !== dStartEl.min || de !== dEndEl.max) pills.push(`Dates: ${ds} → ${de}`);
+      if (!incNull) pills.push("Reviewed only");
+      if (cat !== "All") pills.push(`${pretty(categoryCol)}: ${esc(cat)}`);
+      if (multiSet.size < totalMulti) pills.push(`${pretty(multiCol)}: ${multiSet.size}/${totalMulti}`);
+      if (lo > Number(document.getElementById("fltNumMin").min) || hi < Number(document.getElementById("fltNumMax").max)) {
+        pills.push(`${pretty(numCol)}: ${fmtNum(lo, numCol)} – ${fmtNum(hi, numCol)}`);
+      }
+      if (exclOut) pills.push("IQR Outliers Excluded");
+      if (cols.includes("minimum_nights") && maxN < Number(document.getElementById("fltMaxNights").max)) pills.push(`Min Nights ≤ ${maxN}`);
+
+      const ribbon = document.getElementById("filterRibbon");
+      ribbon.innerHTML = `<strong>Active Filters:</strong> ` + (pills.length
+        ? pills.map(p => `<span class="f-pill">${p}</span>`).join("")
+        : `<span class="f-pill">All records shown (default view)</span>`);
+
+      page = 1;
+      updateKPIs();
+      updateInsights();
+      renderActiveTab();
+    }
+
+    // ── Animated KPI Rolling Counters ───────────────────────────────────────
+    function animateNumber(el, from, to, formatter, dur = 420) {
+      const start = performance.now();
+      function step(now) {
+        const t = Math.min((now - start) / dur, 1);
+        const eased = 1 - Math.pow(1 - t, 3);
+        el.textContent = formatter(from + (to - from) * eased);
+        if (t < 1) requestAnimationFrame(step);
+      }
+      requestAnimationFrame(step);
+    }
+
+    function updateKPIs() {
+      const n = filteredRows.length;
+      const pct = allRows.length ? (n / allRows.length * 100) : 0;
+      const numCol = document.getElementById("fltNumCol").value;
+      document.getElementById("kpiAvgLbl").textContent = `Average ${pretty(numCol)}`;
+      document.getElementById("kpiMaxLbl").textContent = `Highest ${pretty(numCol)}`;
+      document.getElementById("kpiMinLbl").textContent = `Lowest ${pretty(numCol)}`;
+
+      animateNumber(document.getElementById("kpiCount"), prevKpis.count, n, v => Math.round(v).toLocaleString());
+      document.getElementById("kpiCountSub").textContent = `${pct.toFixed(1)}% of ${allRows.length.toLocaleString()} listings`;
+
+      if (!n) {
+        ["kpiAvg", "kpiMax", "kpiMin", "kpiAvail"].forEach(id => document.getElementById(id).textContent = "—");
+        document.getElementById("kpiAvgSub").textContent = "No matching records";
+        document.getElementById("kpiMaxSub").textContent = "—";
+        document.getElementById("kpiMinSub").textContent = "—";
+        document.getElementById("kpiAvailSub").textContent = "—";
+        prevKpis = { count: 0, avg: 0, max: 0, min: 0, avail: 0 };
+        return;
+      }
+
+      const vals = filteredRows.map(r => Number(r[numCol])).filter(Number.isFinite).sort((a, b) => a - b);
+      const sum = vals.reduce((a, b) => a + b, 0);
+      const avg = sum / vals.length;
+      const med = vals[Math.floor(vals.length / 2)];
+      const max = vals[vals.length - 1];
+      const min = vals[0];
+      const maxRow = filteredRows.find(r => Number(r[numCol]) === max);
+      const minRow = filteredRows.find(r => Number(r[numCol]) === min);
+      const avgAvail = filteredRows.reduce((a, r) => a + (Number(r.availability_365) || 0), 0) / n;
+      const avgRev = filteredRows.reduce((a, r) => a + (Number(r.number_of_reviews) || 0), 0) / n;
+
+      animateNumber(document.getElementById("kpiAvg"), prevKpis.avg, avg, v => fmtNum(v, numCol));
+      animateNumber(document.getElementById("kpiMax"), prevKpis.max, max, v => fmtNum(v, numCol));
+      animateNumber(document.getElementById("kpiMin"), prevKpis.min, min, v => fmtNum(v, numCol));
+      animateNumber(document.getElementById("kpiAvail"), prevKpis.avail, avgAvail, v => `${Math.round(v)} d`);
+
+      document.getElementById("kpiAvgSub").textContent = `Median: ${fmtNum(med, numCol)}`;
+      document.getElementById("kpiMaxSub").textContent = maxRow?.neighbourhood || "Peak listing";
+      document.getElementById("kpiMinSub").textContent = minRow?.neighbourhood || "Lowest listing";
+      document.getElementById("kpiAvailSub").textContent = `Avg ${avgRev.toFixed(1)} reviews / listing`;
+
+      prevKpis = { count: n, avg, max, min, avail: avgAvail };
+    }
+
+    // ── Automated Executive Insights ────────────────────────────────────────
+    function updateInsights() {
+      const box = document.getElementById("insightsGrid");
+      if (!filteredRows.length) {
+        box.innerHTML = `<div class="insight-card coral"><div class="insight-title">Empty Selection</div><div class="insight-body">No records match the current filters. Hit <strong>Reset All Filters</strong> to restore the view.</div></div>`;
+        return;
+      }
+      const rtCounts = countBy(filteredRows, "room_type");
+      const topRt = Object.entries(rtCounts).sort((a, b) => b[1] - a[1])[0];
+      const byNg = groupValues(filteredRows, "neighbourhood_group", "price");
+      const ngMed = Object.entries(byNg).filter(([, arr]) => arr.length >= Math.max(5, filteredRows.length * 0.01))
+        .map(([k, arr]) => [k, median(arr)]).sort((a, b) => b[1] - a[1]);
+      const licPct = filteredRows.filter(r => r.license_status === "Licensed").length / filteredRows.length * 100;
+      const exPct = filteredRows.filter(r => r.license_status === "Exempt").length / filteredRows.length * 100;
+      const prices = filteredRows.map(r => Number(r.price)).filter(Number.isFinite);
+      const meanP = mean(prices), medP = median(prices);
+
+      const cards = [
+        { cls: "", t: "Market Composition", b: `<strong>${esc(topRt[0])}</strong> leads at <strong>${(topRt[1]/filteredRows.length*100).toFixed(1)}%</strong> (${topRt[1].toLocaleString()} listings).` },
+        ngMed.length ? { cls: "navy", t: "Price Spread", b: `<strong>${esc(ngMed[0][0])}</strong> tops median rates at <strong>$${Math.round(ngMed[0][1])}/night</strong> vs. <strong>${esc(ngMed[ngMed.length-1][0])}</strong> at <strong>$${Math.round(ngMed[ngMed.length-1][1])}</strong>.` } : null,
+        { cls: "amber", t: "Regulatory Compliance", b: `<strong>${licPct.toFixed(1)}%</strong> licensed, <strong>${exPct.toFixed(1)}%</strong> exempt, and <strong>${Math.max(0, 100 - licPct - exPct).toFixed(1)}%</strong> without a permit ID.` },
+        { cls: "coral", t: "Pricing Skew", b: `Mean <strong>$${Math.round(meanP)}</strong> vs median <strong>$${Math.round(medP)}</strong> (${meanP > medP * 1.1 ? "luxury-skewed tail" : "balanced spread"}). Try the outlier toggle!` },
+      ].filter(Boolean);
+
+      box.innerHTML = cards.map(c => `<div class="insight-card ${c.cls}"><div class="insight-title">${c.t}</div><div class="insight-body">${c.b}</div></div>`).join("");
+    }
+
+    // ── Plotly Helper & Chart Builders (10 Required + 2 Bonus + Audit) ──────
+    function baseLayout(title, extra = {}) {
+      return Object.assign({
+        title: { text: title, font: { family: "Plus Jakarta Sans, Inter, sans-serif", size: 14, color: cssVar("--plot-title") }, x: 0.01, xanchor: "left" },
+        paper_bgcolor: cssVar("--plot-bg"),
+        plot_bgcolor: cssVar("--plot-bg"),
+        font: { family: "Inter, sans-serif", size: 11.5, color: cssVar("--plot-font") },
+        margin: { l: 54, r: 22, t: 48, b: 48 },
+        xaxis: { gridcolor: cssVar("--plot-grid"), zerolinecolor: cssVar("--plot-grid"), automargin: true },
+        yaxis: { gridcolor: cssVar("--plot-grid"), zerolinecolor: cssVar("--plot-grid"), automargin: true },
+        legend: { bgcolor: "rgba(0,0,0,0)", font: { size: 11 } },
+        transition: { duration: 420, easing: "cubic-in-out" },
+        hoverlabel: { bgcolor: "#0F2942", bordercolor: "#14B8A6", font: { color: "#FFFFFF", size: 12 } }
+      }, extra);
+    }
+    const PLOT_CFG = { responsive: true, displaylogo: false, modeBarButtonsToRemove: ["lasso2d", "select2d"] };
+
+    function renderEmpty(id, label) {
+      Plotly.react(id, [], baseLayout(label, {
+        annotations: [{ text: "No matching records", showarrow: false, font: { size: 13, color: cssVar("--ink-subtle") }, xref: "paper", yref: "paper", x: 0.5, y: 0.5 }],
+        xaxis: { visible: false }, yaxis: { visible: false }
+      }), PLOT_CFG);
+    }
+
+    // #1 PIE / DONUT
+    function drawPie(id, col = "room_type") {
+      if (!filteredRows.length) return renderEmpty(id, "Pie Chart");
+      const entries = Object.entries(countBy(filteredRows, col)).sort((a, b) => b[1] - a[1]).slice(0, 6);
+      Plotly.react(id, [{
+        type: "pie",
+        labels: entries.map(e => e[0]),
+        values: entries.map(e => e[1]),
+        hole: 0.56,
+        marker: { colors: PALETTE, line: { color: cssVar("--plot-bg"), width: 2 } },
+        textinfo: "percent",
+        textfont: { color: "#fff", size: 12, family: "Inter" },
+        hovertemplate: "<b>%{label}</b><br>%{value:,} listings (%{percent})<extra></extra>"
+      }], baseLayout(`Share by ${pretty(col)}`, {
+        margin: { l: 16, r: 16, t: 46, b: 18 },
+        annotations: [{ text: `<b>${filteredRows.length.toLocaleString()}</b><br><span style="font-size:10px">records</span>`, showarrow: false, font: { size: 14, color: cssVar("--plot-title") } }],
+        legend: { orientation: "h", y: -0.06, x: 0.5, xanchor: "center" }
+      }), PLOT_CFG);
+    }
+
+    // #2 HISTOGRAM
+    function drawHistogram(id, col = "price", bins = 30) {
+      if (!filteredRows.length) return renderEmpty(id, "Histogram");
+      const vals = filteredRows.map(r => Number(r[col])).filter(Number.isFinite);
+      const m = mean(vals), med = median(vals);
+      Plotly.react(id, [{
+        type: "histogram", x: vals, nbinsx: bins,
+        marker: { color: "#0D9488", opacity: 0.85, line: { color: cssVar("--plot-bg"), width: 0.7 } },
+        hovertemplate: `${pretty(col)}: %{x}<br>Count: %{y:,}<extra></extra>`
+      }], baseLayout(`Distribution of ${pretty(col)}`, {
+        xaxis: { title: pretty(col), gridcolor: "transparent", tickprefix: isCur(col) ? "$" : "" },
+        yaxis: { title: "Frequency (Listings)", gridcolor: cssVar("--plot-grid") },
+        shapes: [
+          { type: "line", x0: m, x1: m, y0: 0, y1: 1, yref: "paper", line: { color: "#E11D48", width: 2, dash: "dash" } },
+          { type: "line", x0: med, x1: med, y0: 0, y1: 1, yref: "paper", line: { color: "#D97706", width: 2, dash: "dot" } }
+        ],
+        annotations: [
+          { x: m, y: 0.98, yref: "paper", text: `Mean: ${fmtNum(m, col)}`, showarrow: false, xanchor: "left", font: { size: 10.5, color: "#E11D48" }, bgcolor: cssVar("--plot-bg") },
+          { x: med, y: 0.87, yref: "paper", text: `Median: ${fmtNum(med, col)}`, showarrow: false, xanchor: "left", font: { size: 10.5, color: "#D97706" }, bgcolor: cssVar("--plot-bg") }
+        ]
+      }), PLOT_CFG);
+    }
+
+    // #3 LINE CHART
+    function drawLine(id, mode = "count") {
+      const valid = filteredRows.filter(r => r.last_review);
+      if (valid.length < 2) return renderEmpty(id, "Line Chart");
+      const buckets = {};
+      valid.forEach(r => {
+        const ym = r.last_review.slice(0, 7);
+        (buckets[ym] = buckets[ym] || []).push(Number(r.price));
+      });
+      const keys = Object.keys(buckets).sort();
+      const y = keys.map(k => mode === "count" ? buckets[k].length : (mode === "mean" ? mean(buckets[k]) : median(buckets[k])));
+      const roll = y.map((_, i) => mean(y.slice(Math.max(0, i - 5), i + 1)));
+      const x = keys.map(k => k + "-01");
+      const yTitle = mode === "count" ? "Listing Count" : (mode === "mean" ? "Average Price ($)" : "Median Price ($)");
+      Plotly.react(id, [
+        { type: "scatter", mode: "lines", name: "Monthly", x, y, line: { color: "#0D9488", width: 2.2, shape: "spline" }, fill: "tozeroy", fillcolor: "rgba(13,148,136,0.12)" },
+        { type: "scatter", mode: "lines", name: "6-Mo Rolling Avg", x, y: roll, line: { color: cssVar("--ink"), width: 2, dash: "dash" } }
+      ], baseLayout(`Monthly ${mode === "count" ? "Review Activity" : yTitle} Trend`, {
+        yaxis: { title: yTitle, gridcolor: cssVar("--plot-grid"), tickprefix: mode === "count" ? "" : "$" },
+        xaxis: { title: "Review Month", gridcolor: "transparent" },
+        legend: { orientation: "h", y: 1.09, x: 1, xanchor: "right" }
+      }), PLOT_CFG);
+    }
+
+    // #4 BAR CHART
+    function drawBar(id, groupCol = "neighbourhood", metricCol = "price", topN = 12) {
+      if (!filteredRows.length) return renderEmpty(id, "Bar Chart");
+      const grouped = groupValues(filteredRows, groupCol, metricCol);
+      const entries = Object.entries(grouped).map(([k, vals]) => ({ k, med: median(vals), n: vals.length }))
+        .sort((a, b) => b.med - a.med).slice(0, topN).reverse();
+      Plotly.react(id, [{
+        type: "bar", orientation: "h",
+        x: entries.map(e => e.med),
+        y: entries.map(e => e.k),
+        text: entries.map(e => `${fmtNum(e.med, metricCol)} (n=${e.n})`),
+        textposition: "outside",
+        cliponaxis: false,
+        marker: { color: entries.map((_, i) => i === entries.length - 1 ? "#0F2942" : "#0D9488"), opacity: 0.92 },
+        hovertemplate: "<b>%{y}</b><br>Median: %{x}<extra></extra>"
+      }], baseLayout(`Median ${pretty(metricCol)} by ${pretty(groupCol)}`, {
+        margin: { l: 132, r: 78, t: 46, b: 44 },
+        xaxis: { title: `Median ${pretty(metricCol)}`, tickprefix: isCur(metricCol) ? "$" : "", gridcolor: cssVar("--plot-grid") },
+        yaxis: { gridcolor: "transparent" }
+      }), PLOT_CFG);
+    }
+
+    // #5 SCATTER PLOT
+    function drawScatter(id, xCol = "price", yCol = "reviews_per_month", hueCol = "room_type") {
+      if (filteredRows.length < 3) return renderEmpty(id, "Scatter Plot");
+      const sampled = sampleRows(filteredRows, 1600);
+      const xs = sampled.map(r => Number(r[xCol])), ys = sampled.map(r => Number(r[yCol]));
+      const rVal = pearson(filteredRows.map(r => Number(r[xCol])), filteredRows.map(r => Number(r[yCol])));
+      const pSub = document.getElementById("pearsonSub");
+      if (pSub && id === "relScatter") pSub.textContent = `Pearson r = ${rVal >= 0 ? "+" : ""}${rVal.toFixed(3)} • Linear trendline`;
+
+      const traces = [];
+      if (hueCol !== "none" && cols.includes(hueCol)) {
+        const groups = [...new Set(sampled.map(r => String(r[hueCol])))].slice(0, 6);
+        groups.forEach((g, idx) => {
+          const sub = sampled.filter(r => String(r[hueCol]) === g);
+          traces.push({
+            type: "scattergl", mode: "markers", name: g,
+            x: sub.map(r => Number(r[xCol])),
+            y: sub.map(r => Number(r[yCol])),
+            marker: { color: PALETTE[idx % PALETTE.length], size: 5.5, opacity: 0.62 }
+          });
+        });
+      } else {
+        traces.push({ type: "scattergl", mode: "markers", name: "Listings", x: xs, y: ys, marker: { color: "#0D9488", size: 5.5, opacity: 0.58 } });
+      }
+      // OLS trendline
+      const [slope, intercept] = ols(xs, ys);
+      if (Number.isFinite(slope)) {
+        const minX = Math.min(...xs), maxX = Math.max(...xs);
+        traces.push({
+          type: "scatter", mode: "lines", name: `Trend (r=${rVal.toFixed(2)})`,
+          x: [minX, maxX], y: [slope * minX + intercept, slope * maxX + intercept],
+          line: { color: "#E11D48", width: 2.2, dash: "dash" }
+        });
+      }
+      Plotly.react(id, traces, baseLayout(`${pretty(xCol)} vs ${pretty(yCol)} (r = ${rVal.toFixed(2)})`, {
+        xaxis: { title: pretty(xCol), tickprefix: isCur(xCol) ? "$" : "", gridcolor: cssVar("--plot-grid") },
+        yaxis: { title: pretty(yCol), tickprefix: isCur(yCol) ? "$" : "", gridcolor: cssVar("--plot-grid") },
+        legend: { orientation: "h", y: -0.22, x: 0.5, xanchor: "center" }
+      }), PLOT_CFG);
+    }
+
+    // #6 BOX PLOT
+    function drawBox(id, groupCol = "room_type", metricCol = "price") {
+      if (!filteredRows.length) return renderEmpty(id, "Box Plot");
+      const topCats = Object.entries(countBy(filteredRows, groupCol)).sort((a, b) => b[1] - a[1]).slice(0, 7).map(e => e[0]);
+      const traces = topCats.map((cat, i) => ({
+        type: "box", name: cat,
+        y: filteredRows.filter(r => String(r[groupCol]) === cat).map(r => Number(r[metricCol])).filter(Number.isFinite),
+        marker: { color: PALETTE[i % PALETTE.length], size: 3.5, opacity: 0.65 },
+        boxpoints: "outliers"
+      }));
+      Plotly.react(id, traces, baseLayout(`Spread & Outliers: ${pretty(metricCol)}`, {
+        yaxis: { title: pretty(metricCol), tickprefix: isCur(metricCol) ? "$" : "", gridcolor: cssVar("--plot-grid") },
+        xaxis: { gridcolor: "transparent" },
+        showlegend: false
+      }), PLOT_CFG);
+    }
+
+    // #7 HEATMAP
+    function drawHeatmap(id) {
+      if (filteredRows.length < 3) return renderEmpty(id, "Correlation Heatmap");
+      const hCols = ["price", "minimum_nights", "number_of_reviews", "reviews_per_month", "number_of_reviews_ltm", "availability_365", "calculated_host_listings_count"].filter(c => cols.includes(c));
+      const labels = hCols.map(c => pretty(c).replace(" ($)", "").replace(" (Days/Yr)", ""));
+      const z = hCols.map((c1, i) => hCols.map((c2, j) => {
+        if (j > i) return null;
+        return Number(pearson(filteredRows.map(r => Number(r[c1])), filteredRows.map(r => Number(r[c2]))).toFixed(2));
+      }));
+      Plotly.react(id, [{
+        type: "heatmap", z, x: labels, y: labels,
+        zmin: -1, zmax: 1,
+        colorscale: [[0, "#0F2942"], [0.5, "#F1F5F9"], [1, "#0D9488"]],
+        texttemplate: "%{z}",
+        textfont: { size: 11 },
+        hoverongaps: false,
+        hovertemplate: "%{y} vs %{x}<br>r = %{z}<extra></extra>"
+      }], baseLayout("Feature Correlation Matrix (Pearson r)", {
+        margin: { l: 120, r: 22, t: 48, b: 92 },
+        xaxis: { tickangle: -28, gridcolor: "transparent" },
+        yaxis: { autorange: "reversed", gridcolor: "transparent" }
+      }), PLOT_CFG);
+    }
+
+    // #8 AREA CHART
+    function drawArea(id, stackCol = "total") {
+      const valid = filteredRows.filter(r => r.last_review);
+      if (valid.length < 2) return renderEmpty(id, "Area Chart");
+      if (stackCol === "total" || !cols.includes(stackCol)) {
+        const counts = {};
+        valid.forEach(r => { const ym = r.last_review.slice(0, 7); counts[ym] = (counts[ym] || 0) + 1; });
+        const keys = Object.keys(counts).sort();
+        let cum = 0; const y = keys.map(k => (cum += counts[k]));
+        Plotly.react(id, [{
+          type: "scatter", mode: "lines", name: "Cumulative", x: keys.map(k => k + "-01"), y,
+          fill: "tozeroy", fillcolor: "rgba(37,99,235,0.22)", line: { color: "#0F2942", width: 2.5, shape: "spline" }
+        }], baseLayout("Cumulative Reviewed Listings", {
+          yaxis: { title: "Cumulative Records", gridcolor: cssVar("--plot-grid") },
+          xaxis: { title: "Date", gridcolor: "transparent" }
+        }), PLOT_CFG);
+      } else {
+        const cats = [...new Set(valid.map(r => String(r[stackCol])))].slice(0, 5);
+        const months = [...new Set(valid.map(r => r.last_review.slice(0, 7)))].sort();
+        const traces = cats.map((cat, idx) => {
+          const mc = {};
+          valid.filter(r => String(r[stackCol]) === cat).forEach(r => { const ym = r.last_review.slice(0, 7); mc[ym] = (mc[ym] || 0) + 1; });
+          let cum = 0;
+          return {
+            type: "scatter", mode: "lines", stackgroup: "one", name: cat,
+            x: months.map(m => m + "-01"),
+            y: months.map(m => (cum += (mc[m] || 0))),
+            line: { width: 1.5, color: PALETTE[idx % PALETTE.length] }
+          };
+        });
+        Plotly.react(id, traces, baseLayout(`Cumulative Growth by ${pretty(stackCol)}`, {
+          yaxis: { title: "Cumulative Listings", gridcolor: cssVar("--plot-grid") },
+          xaxis: { title: "Date", gridcolor: "transparent" },
+          legend: { orientation: "h", y: -0.22, x: 0.5, xanchor: "center" }
+        }), PLOT_CFG);
+      }
+    }
+
+    // #9 COUNT PLOT
+    function drawCount(id, col = "neighbourhood_group", topN = 12) {
+      if (!filteredRows.length) return renderEmpty(id, "Count Plot");
+      const entries = Object.entries(countBy(filteredRows, col)).sort((a, b) => b[1] - a[1]).slice(0, topN).reverse();
+      const tot = filteredRows.length;
+      Plotly.react(id, [{
+        type: "bar", orientation: "h",
+        x: entries.map(e => e[1]),
+        y: entries.map(e => e[0]),
+        text: entries.map(e => `${e[1].toLocaleString()} (${(e[1]/tot*100).toFixed(1)}%)`),
+        textposition: "outside",
+        cliponaxis: false,
+        marker: { color: "#0D9488", opacity: 0.9 },
+        hovertemplate: "<b>%{y}</b><br>%{x:,} listings<extra></extra>"
+      }], baseLayout(`Listing Frequency by ${pretty(col)}`, {
+        margin: { l: 132, r: 86, t: 46, b: 44 },
+        xaxis: { title: "Record Count", gridcolor: cssVar("--plot-grid") },
+        yaxis: { gridcolor: "transparent" }
+      }), PLOT_CFG);
+    }
+
+    // #10 VIOLIN PLOT
+    function drawViolin(id, groupCol = "room_type", metricCol = "price") {
+      if (filteredRows.length < 4) return renderEmpty(id, "Violin Plot");
+      const topCats = Object.entries(countBy(filteredRows, groupCol)).sort((a, b) => b[1] - a[1]).slice(0, 6).map(e => e[0]);
+      const traces = topCats.map((cat, i) => ({
+        type: "violin", name: cat,
+        y: sampleRows(filteredRows.filter(r => String(r[groupCol]) === cat), 600).map(r => Number(r[metricCol])).filter(Number.isFinite),
+        box: { visible: true }, meanline: { visible: true },
+        line: { color: PALETTE[i % PALETTE.length] },
+        fillcolor: PALETTE[i % PALETTE.length], opacity: 0.55,
+        spanmode: "hard"
+      }));
+      Plotly.react(id, traces, baseLayout(`Density Distribution: ${pretty(metricCol)}`, {
+        yaxis: { title: pretty(metricCol), tickprefix: isCur(metricCol) ? "$" : "", gridcolor: cssVar("--plot-grid") },
+        xaxis: { gridcolor: "transparent" },
+        showlegend: false
+      }), PLOT_CFG);
+    }
+
+    // BONUS: BUBBLE CHART (Geo or Segment)
+    function drawBubble(id, mode = "geo") {
+      if (!filteredRows.length) return renderEmpty(id, "Bubble Chart");
+      if (mode === "geo") {
+        const sample = sampleRows(filteredRows, 2200);
+        const prices = sample.map(r => Number(r.price)).filter(Number.isFinite);
+        const p95 = prices.slice().sort((a, b) => a - b)[Math.floor(prices.length * 0.95)] || 500;
+        Plotly.react(id, [{
+          type: "scattergl", mode: "markers",
+          x: sample.map(r => Number(r.longitude)),
+          y: sample.map(r => Number(r.latitude)),
+          text: sample.map(r => `${r.neighbourhood}<br>${r.room_type} • $${r.price}`),
+          hovertemplate: "%{text}<extra></extra>",
+          marker: {
+            color: sample.map(r => Math.min(Number(r.price), p95)),
+            colorscale: "Viridis",
+            showscale: true,
+            colorbar: { title: "Price ($)", thickness: 14 },
+            size: sample.map(r => Math.max(4, Math.min(14, (Number(r.price) / p95) * 12))),
+            opacity: 0.72
+          }
+        }], baseLayout("Seattle Geographic Price Bubble Map", {
+          xaxis: { title: "Longitude", gridcolor: cssVar("--plot-grid") },
+          yaxis: { title: "Latitude", gridcolor: cssVar("--plot-grid") }
+        }), PLOT_CFG);
+      } else {
+        const grp = {};
+        filteredRows.forEach(r => {
+          const k = r.neighbourhood_group;
+          if (!grp[k]) grp[k] = { p: [], rpm: [], n: 0 };
+          grp[k].p.push(Number(r.price)); grp[k].rpm.push(Number(r.reviews_per_month)); grp[k].n++;
+        });
+        const items = Object.entries(grp).map(([k, v]) => ({ k, medP: median(v.p), avgRpm: mean(v.rpm), n: v.n }));
+        const maxN = Math.max(...items.map(i => i.n), 1);
+        Plotly.react(id, [{
+          type: "scatter", mode: "markers+text",
+          x: items.map(i => i.medP), y: items.map(i => i.avgRpm),
+          text: items.map(i => i.n >= maxN * 0.2 ? i.k : ""),
+          textposition: "top center",
+          textfont: { size: 9.5, color: cssVar("--plot-font") },
+          hovertext: items.map(i => `${i.k}: ${i.n} listings • Med $${Math.round(i.medP)} • Avg ${i.avgRpm.toFixed(2)} rev/mo`),
+          hoverinfo: "text",
+          marker: { size: items.map(i => 12 + (i.n / maxN) * 44), color: "#0D9488", opacity: 0.75, line: { color: "#0F2942", width: 1.5 } }
+        }], baseLayout("District Bubble Comparison (Size = Volume)", {
+          xaxis: { title: "Median Nightly Price ($)", tickprefix: "$", gridcolor: cssVar("--plot-grid") },
+          yaxis: { title: "Avg Reviews / Month", gridcolor: cssVar("--plot-grid") }
+        }), PLOT_CFG);
+      }
+    }
+
+    // BONUS: FUNNEL
+    function drawFunnel(id) {
+      if (!filteredRows.length) return renderEmpty(id, "Funnel Chart");
+      const s0 = filteredRows.length;
+      const s1Rows = filteredRows.filter(r => !r.price_was_missing);
+      const s2Rows = s1Rows.filter(r => r.license_status === "Licensed" || r.license_status === "Exempt");
+      const s3Rows = s2Rows.filter(r => Number(r.number_of_reviews) > 0);
+      const s4Rows = s3Rows.filter(r => r.last_review >= "2025-09-20");
+      Plotly.react(id, [{
+        type: "funnel",
+        y: ["Filtered Listings", "Reported Price", "Licensed / Exempt", "Has Guest Reviews", "Active Last 12m"],
+        x: [s0, s1Rows.length, s2Rows.length, s3Rows.length, s4Rows.length],
+        textinfo: "value+percent initial",
+        marker: { color: ["#0F2942", "#164E63", "#0D9488", "#14B8A6", "#D97706"] }
+      }], baseLayout("Listing Quality & Activity Funnel", {
+        margin: { l: 130, r: 22, t: 48, b: 36 }
+      }), PLOT_CFG);
+    }
+
+    // AUDIT: MISSINGNESS CHART + TABLE
+    function renderAuditStatic() {
+      const kBox = document.getElementById("auditKpis");
+      const tiles = [
+        ["Raw Shape", `${audit.raw_rows.toLocaleString()} × ${audit.raw_cols}`],
+        ["Missing Fixed", audit.missing_fixed.toLocaleString()],
+        ["Exact Dups", audit.exact_dups.toLocaleString()],
+        ["Name+Host Flagged", audit.comp_dups.toLocaleString()],
+        ["Whitespace Fixed", audit.ws_fixed.toLocaleString()],
+        ["Price Outliers", audit.price_outliers.toLocaleString()],
+      ];
+      kBox.innerHTML = tiles.map(([k, v]) => `<div class="audit-tile"><div class="k">${k}</div><div class="v">${v}</div></div>`).join("");
+
+      const logBody = document.querySelector("#auditLogTable tbody");
+      logBody.innerHTML = audit.actions.map(a => `<tr><td><strong>${esc(a[0])}</strong></td><td><code>${esc(a[1])}</code></td><td style="white-space:normal">${esc(a[2])}</td></tr>`).join("");
+    }
+
+    function drawAuditMissing() {
+      const mCols = Object.keys(audit.missing_before);
+      Plotly.react("qaMissing", [
+        { type: "bar", name: "Before Cleaning", orientation: "h", y: mCols, x: mCols.map(c => audit.missing_before[c]), marker: { color: "#E11D48" } },
+        { type: "bar", name: "After Cleaning", orientation: "h", y: mCols, x: mCols.map(c => audit.missing_after[c] || 0), marker: { color: "#0D9488" } }
+      ], baseLayout("Missing Cells: Before vs. After Cleaning", {
+        barmode: "group", margin: { l: 138, r: 24, t: 48, b: 44 },
+        legend: { orientation: "h", y: -0.2, x: 0.5, xanchor: "center" }
+      }), PLOT_CFG);
+    }
+
+    // ── Stats & Data Table ──────────────────────────────────────────────────
+    function renderStatsTable(groupCol, metricCol) {
+      const grouped = groupValues(filteredRows, groupCol, metricCol);
+      const rows = Object.entries(grouped).map(([k, arr]) => {
+        const s = arr.slice().sort((a, b) => a - b);
+        return { k, n: s.length, mean: mean(s), med: median(s), min: s[0], q75: s[Math.floor(s.length * 0.75)], max: s[s.length - 1] };
+      }).sort((a, b) => b.med - a.med);
+      document.querySelector("#statsTable thead").innerHTML = `<tr><th>${pretty(groupCol)}</th><th>Count</th><th>Mean</th><th>Median</th><th>Min</th><th>Q75</th><th>Max</th></tr>`;
+      document.querySelector("#statsTable tbody").innerHTML = rows.map(r =>
+        `<tr><td><strong>${esc(r.k)}</strong></td><td>${r.n.toLocaleString()}</td><td>${fmtNum(r.mean, metricCol)}</td><td>${fmtNum(r.med, metricCol)}</td><td>${fmtNum(r.min, metricCol)}</td><td>${fmtNum(r.q75, metricCol)}</td><td>${fmtNum(r.max, metricCol)}</td></tr>`
+      ).join("");
+    }
+
+    function renderDataTable() {
+      const showCols = ["name", "host_name", "neighbourhood_group", "neighbourhood", "room_type", "price", "minimum_nights", "number_of_reviews", "reviews_per_month", "availability_365", "last_review", "license_status"].filter(c => cols.includes(c));
+      const sorted = filteredRows.slice().sort((a, b) => {
+        const av = a[sortKey], bv = b[sortKey];
+        if (typeof av === "number" && typeof bv === "number") return (av - bv) * sortDir;
+        return String(av ?? "").localeCompare(String(bv ?? "")) * sortDir;
+      });
+      const totalPages = Math.max(1, Math.ceil(sorted.length / PAGE_SIZE));
+      if (page > totalPages) page = totalPages;
+      const slice = sorted.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+
+      document.querySelector("#dataTable thead").innerHTML = `<tr>${showCols.map(c => `<th data-sort="${c}">${pretty(c)} ${sortKey === c ? (sortDir > 0 ? "▲" : "▼") : ""}</th>`).join("")}</tr>`;
+      document.querySelectorAll("#dataTable th").forEach(th => {
+        th.onclick = () => {
+          const k = th.dataset.sort;
+          if (sortKey === k) sortDir *= -1; else { sortKey = k; sortDir = -1; }
+          renderDataTable();
+        };
+      });
+      document.querySelector("#dataTable tbody").innerHTML = slice.map(r =>
+        `<tr>${showCols.map(c => `<td>${c === "price" ? "$" + Number(r[c]).toLocaleString() : esc(r[c] === "" ? "—" : r[c])}</td>`).join("")}</tr>`
+      ).join("");
+      document.getElementById("pageInfo").textContent = `Page ${page} of ${totalPages} (${filteredRows.length.toLocaleString()} matching rows)`;
+      document.getElementById("btnPrevPage").disabled = page <= 1;
+      document.getElementById("btnNextPage").disabled = page >= totalPages;
+    }
+
+    // ── Active Tab Renderer ─────────────────────────────────────────────────
+    function renderActiveTab() {
+      if (activeTab === "overview") {
+        drawPie("ovPie", "room_type");
+        drawCount("ovCount", "neighbourhood_group", 12);
+        drawBar("ovBar", "neighbourhood", "price", 12);
+        drawLine("ovLine", "count");
+      } else if (activeTab === "distributions") {
+        const m = document.getElementById("distMetric").value;
+        const g = document.getElementById("distGroup").value;
+        const b = Number(document.getElementById("distBins").value);
+        drawHistogram("distHist", m, b);
+        drawBox("distBox", g, m);
+        drawViolin("distViolin", g, m);
+        renderStatsTable(g, m);
+      } else if (activeTab === "trends") {
+        drawLine("trLine", document.getElementById("tsMode").value);
+        drawArea("trArea", document.getElementById("tsStack").value);
+        const withYr = filteredRows.filter(r => r.last_review).map(r => Object.assign({}, r, { yr: r.last_review.slice(0, 4) }));
+        const grouped = groupValues(withYr, "yr", "price");
+        const entries = Object.entries(grouped).map(([k, v]) => ({ k, med: median(v) })).sort((a, b) => a.k.localeCompare(b.k));
+        if (!entries.length) renderEmpty("trYearBar", "Median Price by Year");
+        else Plotly.react("trYearBar", [{
+          type: "bar", x: entries.map(e => e.k), y: entries.map(e => e.med),
+          marker: { color: "#0D9488", opacity: 0.9 },
+          text: entries.map(e => "$" + Math.round(e.med)), textposition: "outside"
+        }], baseLayout("Median Nightly Price by Review Year", { yaxis: { tickprefix: "$", gridcolor: cssVar("--plot-grid") }, xaxis: { gridcolor: "transparent" } }), PLOT_CFG);
+      } else if (activeTab === "relationships") {
+        drawScatter("relScatter", document.getElementById("scX").value, document.getElementById("scY").value, document.getElementById("scHue").value);
+        drawHeatmap("relHeatmap");
+      } else if (activeTab === "bonus") {
+        drawBubble("bnBubble", document.getElementById("bubbleMode").value);
+        drawFunnel("bnFunnel");
+      } else if (activeTab === "all10") {
+        drawPie("a1", "room_type");
+        drawHistogram("a2", "price", 30);
+        drawLine("a3", "count");
+        drawBar("a4", "neighbourhood_group", "price", 12);
+        drawScatter("a5", "price", "reviews_per_month", "room_type");
+        drawBox("a6", "room_type", "price");
+        drawHeatmap("a7");
+        drawArea("a8", "room_type");
+        drawCount("a9", "neighbourhood_group", 12);
+        drawViolin("a10", "room_type", "price");
+      } else if (activeTab === "quality") {
+        drawAuditMissing();
+        renderDataTable();
+      }
+    }
+
+    // ── Math Helpers ────────────────────────────────────────────────────────
+    function esc(s) { return String(s).replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m])); }
+    function mean(arr) { return arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length : 0; }
+    function median(arr) {
+      if (!arr.length) return 0;
+      const s = arr.slice().sort((a, b) => a - b), m = Math.floor(s.length / 2);
+      return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+    }
+    function countBy(rows, col) {
+      const m = {};
+      rows.forEach(r => { const k = String(r[col] ?? "Unknown"); m[k] = (m[k] || 0) + 1; });
+      return m;
+    }
+    function groupValues(rows, gCol, mCol) {
+      const m = {};
+      rows.forEach(r => {
+        const k = String(r[gCol] ?? "Unknown");
+        const v = Number(r[mCol]);
+        if (Number.isFinite(v)) (m[k] = m[k] || []).push(v);
+      });
+      return m;
+    }
+    function sampleRows(rows, maxN) {
+      if (rows.length <= maxN) return rows;
+      const step = rows.length / maxN, out = [];
+      for (let i = 0; i < maxN; i++) out.push(rows[Math.floor(i * step)]);
+      return out;
+    }
+    function pearson(xs, ys) {
+      const n = Math.min(xs.length, ys.length);
+      if (n < 2) return 0;
+      let sx = 0, sy = 0, sxx = 0, syy = 0, sxy = 0, cnt = 0;
+      for (let i = 0; i < n; i++) {
+        const x = xs[i], y = ys[i];
+        if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
+        sx += x; sy += y; sxx += x * x; syy += y * y; sxy += x * y; cnt++;
+      }
+      if (cnt < 2) return 0;
+      const num = cnt * sxy - sx * sy;
+      const den = Math.sqrt((cnt * sxx - sx * sx) * (cnt * syy - sy * sy));
+      return den === 0 ? 0 : num / den;
+    }
+    function ols(xs, ys) {
+      const mx = mean(xs), my = mean(ys);
+      let num = 0, den = 0;
+      for (let i = 0; i < xs.length; i++) { num += (xs[i] - mx) * (ys[i] - my); den += (xs[i] - mx) ** 2; }
+      return den === 0 ? [NaN, NaN] : [num / den, my - (num / den) * mx];
+    }
+
+    // ── Event Wiring ────────────────────────────────────────────────────────
+    function wireEvents() {
+      let searchTimer;
+      document.getElementById("fltSearch").addEventListener("input", () => {
+        clearTimeout(searchTimer);
+        searchTimer = setTimeout(applyFilters, 160);
+      });
+      ["fltDateStart", "fltDateEnd", "fltIncludeNullDates", "fltCategory", "fltExcludeOutliers"].forEach(id => {
+        document.getElementById(id).addEventListener("change", applyFilters);
+      });
+      document.getElementById("fltMultiBox").addEventListener("change", applyFilters);
+      document.getElementById("btnMultiAll").onclick = () => {
+        document.querySelectorAll("#fltMultiBox input").forEach(c => c.checked = true);
+        applyFilters();
+      };
+      document.getElementById("btnMultiNone").onclick = () => {
+        document.querySelectorAll("#fltMultiBox input").forEach(c => c.checked = false);
+        applyFilters();
+      };
+      document.getElementById("fltNumCol").addEventListener("change", () => { syncNumericBounds(true); applyFilters(); });
+      ["fltNumMin", "fltNumMax"].forEach(id => {
+        document.getElementById(id).addEventListener("input", () => { updateRangeFill(); applyFilters(); });
+      });
+      document.getElementById("fltMaxNights").addEventListener("input", applyFilters);
+
+      // Reset button
+      document.getElementById("btnReset").onclick = () => {
+        document.getElementById("fltSearch").value = "";
+        document.getElementById("fltDateStart").value = document.getElementById("fltDateStart").min;
+        document.getElementById("fltDateEnd").value = document.getElementById("fltDateEnd").max;
+        document.getElementById("fltIncludeNullDates").checked = true;
+        document.getElementById("fltCategory").value = "All";
+        document.querySelectorAll("#fltMultiBox input").forEach(c => c.checked = true);
+        document.getElementById("fltNumCol").value = "price";
+        document.getElementById("fltExcludeOutliers").checked = false;
+        syncNumericBounds(true);
+        syncNightsBounds(true);
+        applyFilters();
+        showToast("↺ All filters reset to default view");
+      };
+
+      // Theme toggle
+      const toggleTheme = () => {
+        const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+        document.documentElement.setAttribute("data-theme", next);
+        const icon = next === "dark" ? "☀️" : "🌙";
+        document.getElementById("btnTheme").textContent = icon;
+        document.getElementById("btnThemeMobile").textContent = icon;
+        renderActiveTab();
+      };
+      document.getElementById("btnTheme").onclick = toggleTheme;
+      document.getElementById("btnThemeMobile").onclick = toggleTheme;
+
+      // Mobile drawer
+      const sidebar = document.getElementById("sidebar"), backdrop = document.getElementById("backdrop");
+      document.getElementById("btnOpenMenu").onclick = () => { sidebar.classList.add("open"); backdrop.classList.add("open"); };
+      backdrop.onclick = () => { sidebar.classList.remove("open"); backdrop.classList.remove("open"); };
+
+      // Tabs
+      document.querySelectorAll(".tab-btn").forEach(btn => {
+        btn.onclick = () => {
+          document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+          document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+          btn.classList.add("active");
+          activeTab = btn.dataset.tab;
+          document.getElementById("tab-" + activeTab).classList.add("active");
+          renderActiveTab();
+          setTimeout(() => window.dispatchEvent(new Event("resize")), 80);
+        };
+      });
+
+      // Tab-local controls
+      document.getElementById("distMetric").onchange = renderActiveTab;
+      document.getElementById("distGroup").onchange = renderActiveTab;
+      document.getElementById("distBins").oninput = e => { document.getElementById("binsVal").textContent = e.target.value; renderActiveTab(); };
+      document.getElementById("tsMode").onchange = renderActiveTab;
+      document.getElementById("tsStack").onchange = renderActiveTab;
+      document.getElementById("scX").onchange = renderActiveTab;
+      document.getElementById("scY").onchange = renderActiveTab;
+      document.getElementById("scHue").onchange = renderActiveTab;
+      document.getElementById("bubbleMode").onchange = renderActiveTab;
+
+      // Pagination & Export
+      document.getElementById("btnPrevPage").onclick = () => { if (page > 1) { page--; renderDataTable(); } };
+      document.getElementById("btnNextPage").onclick = () => { page++; renderDataTable(); };
+      document.getElementById("btnExportCsv").onclick = () => {
+        const expCols = cols.filter(c => c !== "_search");
+        const csv = [expCols.join(",")].concat(filteredRows.map(r => expCols.map(c => `"${String(r[c] ?? "").replace(/"/g, '""')}"`).join(","))).join("\n");
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" }));
+        a.download = "filtered_seattle_listings.csv";
+        a.click();
+        showToast(`⬇ Exported ${filteredRows.length.toLocaleString()} filtered rows`);
+      };
+
+      // Custom CSV upload
+      document.getElementById("csvUpload").addEventListener("change", e => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = ev => {
+          const parsed = parseCSV(ev.target.result);
+          if (!parsed.length) return showToast("Could not read CSV rows");
+          allRows = parsed;
+          cols = Object.keys(parsed[0]).filter(c => c !== "_search");
+          numericCols = cols.filter(c => typeof parsed[0][c] === "number");
+          document.getElementById("heroTitle").textContent = `Custom Dataset — ${file.name}`;
+          document.getElementById("heroSub").textContent = `Dynamically loaded ${parsed.length.toLocaleString()} rows × ${cols.length} columns directly in your browser.`;
+          categoryCol = cols.find(c => typeof parsed[0][c] === "string" && new Set(parsed.map(r => r[c])).size <= 30) || cols[0];
+          multiCol = cols.find(c => c !== categoryCol && typeof parsed[0][c] === "string" && new Set(parsed.map(r => r[c])).size <= 50) || categoryCol;
+          initControls();
+          applyFilters();
+          showToast(`📂 Loaded ${file.name} (${parsed.length.toLocaleString()} rows)`);
+        };
+        reader.readAsText(file);
+      });
+    }
+
+    // ── Boot Sequence ───────────────────────────────────────────────────────
+    window.addEventListener("DOMContentLoaded", () => {
+      startHeroCanvas();
+      const waitDeps = setInterval(() => {
+        if (window.Plotly && window.URBANSTAY_DATA) {
+          clearInterval(waitDeps);
+          parseEmbeddedData();
+          initControls();
+          wireEvents();
+          applyFilters();
+        }
+      }, 40);
+    });
+  })();
+  </script>
+</body>
+</html>
