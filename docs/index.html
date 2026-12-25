@@ -10,6 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
   <script src="https://cdn.plot.ly/plotly-2.35.2.min.js" defer></script>
   <script src="data.js" defer></script>
+  <script>document.documentElement.classList.add("booting");</script>
   <style>
     /* ── Design System Variables ────────────────────────────────────────── */
     :root {
@@ -175,7 +176,9 @@
       pointer-events: none;
       z-index: 0;
     }
-    .app-shell { position: relative; z-index: 2; }
+    .app-shell { position: relative; z-index: 2; transition: opacity 0.45s ease; }
+    html.booting .app-shell { opacity: 0; visibility: hidden; }
+    html.booting body { overflow: hidden; }
 
     /* Bold Glowing Circular Cursor + Spring Trailing Ring + Trail Dots */
     #curDot, #curRing {
@@ -1164,6 +1167,15 @@
   </style>
 </head>
 <body>
+  <div id="bootSplash" aria-hidden="true">
+    <div class="boot-box">
+      <div class="boot-logo">US</div>
+      <div class="boot-title">UrbanStay Analytics</div>
+      <pre class="boot-log" id="bootLog">&gt; URBANSTAY-EDA v2.0 BOOT</pre>
+      <div class="boot-track"><div class="boot-fill" id="bootFill"></div></div>
+      <div class="boot-pct" id="bootPct">0%</div>
+    </div>
+  </div>
   <div class="backdrop" id="backdrop"></div>
   <div class="app-shell">
 
@@ -2896,14 +2908,16 @@
     }
 
     function runBootSplash() {
+      const splash = document.getElementById("bootSplash");
+      if (!splash) { document.documentElement.classList.remove("booting"); return; }
       const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      if (reduce) return;
+      if (reduce) {
+        document.documentElement.classList.remove("booting");
+        splash.remove();
+        return;
+      }
       let first = true;
       try { first = !sessionStorage.getItem("urbanstay_booted_v2"); sessionStorage.setItem("urbanstay_booted_v2", "1"); } catch {}
-      const splash = document.createElement("div");
-      splash.id = "bootSplash";
-      splash.innerHTML = `<div class="boot-box"><div class="boot-logo">US</div><div class="boot-title">UrbanStay Analytics</div><pre class="boot-log" id="bootLog"></pre><div class="boot-track"><div class="boot-fill" id="bootFill"></div></div><div class="boot-pct" id="bootPct">0%</div></div>`;
-      document.body.prepend(splash);
       const log = splash.querySelector("#bootLog"), bf = splash.querySelector("#bootFill"), bp = splash.querySelector("#bootPct");
       const lines = [
         "> URBANSTAY-EDA v2.0 BOOT",
@@ -2912,7 +2926,7 @@
         "> LINKING 6 REAL-TIME FILTERS ........ OK",
         "> ACCESS GRANTED — LAUNCHING DASHBOARD"
       ];
-      const dur = first ? 1850 : 520;
+      const dur = first ? 1650 : 480;
       const t0 = performance.now();
       (function anim(now) {
         const p = Math.min(1, (now - t0) / dur);
@@ -2920,7 +2934,11 @@
         bp.textContent = `${Math.round(p * 100)}%`;
         log.textContent = lines.slice(0, Math.ceil(p * lines.length)).join("\n");
         if (p < 1) requestAnimationFrame(anim);
-        else { splash.classList.add("done"); setTimeout(() => splash.remove(), 850); }
+        else {
+          document.documentElement.classList.remove("booting");
+          splash.classList.add("done");
+          setTimeout(() => splash.remove(), 850);
+        }
       })(t0);
     }
 
