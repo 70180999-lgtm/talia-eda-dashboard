@@ -116,6 +116,152 @@
       *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
     }
 
+    /* ── Advanced Motion Graphics (Matching Existing Palette) ───────────── */
+    body.has-cur, body.has-cur * { cursor: none !important; }
+    body.has-cur input, body.has-cur select, body.has-cur textarea { cursor: text !important; }
+
+    #scrollProg {
+      position: fixed;
+      top: 0; left: 0;
+      height: 3.5px; width: 0%;
+      z-index: 120;
+      background: linear-gradient(90deg, var(--navy), var(--teal), #2DD4BF, var(--blue));
+      box-shadow: 0 0 12px rgba(20, 184, 166, 0.75);
+      pointer-events: none;
+      transition: width 0.08s linear;
+    }
+
+    #ambientCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%; height: 100%;
+      pointer-events: none;
+      z-index: 0;
+    }
+    .app-shell { position: relative; z-index: 1; }
+
+    /* Custom Circular Cursor + Spring Trailing Ring */
+    #curDot, #curRing {
+      position: fixed;
+      left: 0; top: 0;
+      pointer-events: none;
+      border-radius: 50%;
+      z-index: 200;
+      will-change: transform;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+    }
+    body.has-cur #curDot, body.has-cur #curRing { opacity: 1; }
+    #curDot {
+      width: 7px; height: 7px;
+      margin: -3.5px 0 0 -3.5px;
+      background: var(--teal-bright);
+      box-shadow: 0 0 10px rgba(20, 184, 166, 0.9), 0 0 2px #fff;
+    }
+    #curRing {
+      width: 36px; height: 36px;
+      margin: -18px 0 0 -18px;
+      border: 2px solid var(--teal);
+      background: rgba(13, 148, 136, 0.06);
+      box-shadow: 0 0 16px rgba(13, 148, 136, 0.35), inset 0 0 10px rgba(20, 184, 166, 0.14);
+      transition: width 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+                  height 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+                  margin 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+                  background 0.22s ease,
+                  border-color 0.22s ease;
+    }
+    #curRing.big {
+      width: 58px; height: 58px;
+      margin: -29px 0 0 -29px;
+      background: rgba(13, 148, 136, 0.12);
+      border-color: var(--teal-bright);
+      box-shadow: 0 0 22px rgba(20, 184, 166, 0.48), inset 0 0 12px rgba(20, 184, 166, 0.22);
+    }
+
+    /* Sleek Quick Boot Loader (First Visit Only, Palette-Matched) */
+    #bootSplash {
+      position: fixed;
+      inset: 0;
+      z-index: 300;
+      background: linear-gradient(135deg, #071A2F 0%, #0F2942 52%, #0F766E 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #F8FAFC;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      clip-path: inset(0 0 0 0);
+      transition: clip-path 0.72s cubic-bezier(0.77, 0, 0.18, 1), opacity 0.45s ease;
+    }
+    #bootSplash.done {
+      clip-path: inset(0 0 100% 0);
+      pointer-events: none;
+    }
+    .boot-box { width: min(400px, 84vw); text-align: center; }
+    .boot-logo {
+      width: 54px; height: 54px;
+      border-radius: 16px;
+      margin: 0 auto 1rem;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1.5px solid rgba(94, 234, 212, 0.55);
+      display: grid; place-items: center;
+      font-size: 1.25rem; font-weight: 800; color: #5EEAD4;
+      box-shadow: 0 0 28px rgba(20, 184, 166, 0.45);
+      animation: floatSlow 2.6s ease-in-out infinite;
+    }
+    .boot-title { font-size: 1.2rem; font-weight: 800; letter-spacing: -0.02em; margin-bottom: 0.25rem; }
+    .boot-status { font-size: 0.78rem; color: #99F6E4; min-height: 1.2em; letter-spacing: 0.04em; margin-bottom: 0.9rem; }
+    .boot-track {
+      height: 6px; width: 100%; border-radius: 99px;
+      background: rgba(255, 255, 255, 0.16);
+      overflow: hidden;
+    }
+    .boot-fill {
+      height: 100%; width: 0%; border-radius: 99px;
+      background: linear-gradient(90deg, #5EEAD4, #38BDF8);
+      box-shadow: 0 0 14px rgba(94, 234, 212, 0.75);
+    }
+
+    /* 3D-lite Tilt + Spotlight Hover Sheen for KPI & Insight Cards */
+    .kpi-card, .insight-card, .chart-card {
+      transform-style: preserve-3d;
+    }
+    .kpi-card::after, .insight-card::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      pointer-events: none;
+      opacity: 0;
+      background: radial-gradient(240px circle at var(--mx, 50%) var(--my, 50%), rgba(20, 184, 166, 0.13), transparent 65%);
+      transition: opacity 0.25s ease;
+    }
+    .kpi-card:hover::after, .insight-card:hover::after { opacity: 1; }
+    .kpi-card.tilt-active {
+      transform: perspective(700px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(-4px);
+    }
+
+    /* Typing Cursor Blink for Hero Tagline */
+    .typing-caret {
+      display: inline-block;
+      width: 2px; height: 0.95em;
+      background: #5EEAD4;
+      margin-left: 3px;
+      vertical-align: -2px;
+      animation: caretBlink 0.9s steps(1) infinite;
+    }
+    @keyframes caretBlink { 50% { opacity: 0; } }
+
+    /* Scroll Reveal Animation */
+    .scroll-reveal {
+      opacity: 0;
+      transform: translateY(20px);
+      transition: opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1), transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .scroll-reveal.in-view {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
     /* ── Scrollbar ──────────────────────────────────────────────────────── */
     ::-webkit-scrollbar { width: 8px; height: 8px; }
     ::-webkit-scrollbar-track { background: transparent; }
@@ -1024,7 +1170,7 @@
         <div class="hero-inner">
           <div class="hero-top">
             <div>
-              <div class="hero-eyebrow">⚡ Exploratory Data Analysis · Live Interactive Platform</div>
+              <div class="hero-eyebrow">⚡ <span id="typingTag">Exploratory Data Analysis</span><span class="typing-caret"></span></div>
               <h1 id="heroTitle">Seattle Short-Term Rental Analytics</h1>
               <p class="hero-sub" id="heroSub">
                 Explore pricing dynamics, neighbourhood demand, regulatory compliance, and 13-year review trends across Seattle's Airbnb market with real-time synchronized filters and motion analytics.
@@ -2369,8 +2515,212 @@
     }
 
     // ── Boot Sequence ───────────────────────────────────────────────────────
+    function initMotionSuite() {
+      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const isTouch = window.matchMedia("(pointer: coarse)").matches;
+
+      // 1. Scroll progress bar
+      const prog = document.createElement("div");
+      prog.id = "scrollProg";
+      document.body.appendChild(prog);
+      const updateProg = () => {
+        const max = document.documentElement.scrollHeight - window.innerHeight;
+        prog.style.width = (max > 0 ? Math.min(100, (window.scrollY / max) * 100) : 0) + "%";
+      };
+      window.addEventListener("scroll", updateProg, { passive: true });
+      updateProg();
+
+      // 2. Ambient floating teal/blue particles + click ripple burst
+      const canvas = document.createElement("canvas");
+      canvas.id = "ambientCanvas";
+      document.body.prepend(canvas);
+      const ctx = canvas.getContext("2d");
+      let cw = 0, ch = 0, mx = -999, my = -999;
+      let dots = [], sparks = [];
+
+      function mkDot(randomY = false) {
+        return {
+          x: Math.random() * cw,
+          y: randomY ? Math.random() * ch : ch + 10,
+          vx: (Math.random() - 0.5) * 0.28,
+          vy: -(0.22 + Math.random() * 0.42),
+          r: 1.4 + Math.random() * 2.2,
+          col: Math.random() > 0.35 ? "13, 148, 136" : "37, 99, 235",
+          a: 0.14 + Math.random() * 0.24,
+        };
+      }
+      function burst(x, y, n = 16) {
+        if (reduce) return;
+        for (let i = 0; i < n; i++) {
+          const ang = (Math.PI * 2 * i) / n + (Math.random() - 0.5) * 0.4;
+          const spd = 1.4 + Math.random() * 3.4;
+          sparks.push({
+            x, y,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd,
+            life: 1,
+            col: Math.random() > 0.35 ? "20, 184, 166" : "56, 189, 248",
+          });
+        }
+      }
+      function resizeAmbient() {
+        cw = canvas.width = window.innerWidth;
+        ch = canvas.height = window.innerHeight;
+        if (!dots.length) dots = Array.from({ length: 34 }, () => mkDot(true));
+      }
+      resizeAmbient();
+      window.addEventListener("resize", resizeAmbient);
+
+      function tickAmbient() {
+        ctx.clearRect(0, 0, cw, ch);
+        dots.forEach((d, idx) => {
+          if (!reduce) {
+            const dx = d.x - mx, dy = d.y - my, dist = Math.hypot(dx, dy);
+            if (dist > 0 && dist < 115) {
+              d.x += (dx / dist) * (115 - dist) * 0.032;
+              d.y += (dy / dist) * (115 - dist) * 0.032;
+            }
+            d.x += d.vx; d.y += d.vy;
+            if (d.y < -12 || d.x < -12 || d.x > cw + 12) dots[idx] = mkDot(false);
+          }
+          ctx.beginPath();
+          ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(${d.col}, ${d.a})`;
+          ctx.fill();
+        });
+        for (let i = sparks.length - 1; i >= 0; i--) {
+          const p = sparks[i];
+          p.x += p.vx; p.y += p.vy;
+          p.vx *= 0.96; p.vy *= 0.96;
+          p.life -= 0.028;
+          if (p.life <= 0) { sparks.splice(i, 1); continue; }
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, 1.5 + p.life * 2.2, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(${p.col}, ${p.life * 0.72})`;
+          ctx.fill();
+        }
+        if (!reduce) requestAnimationFrame(tickAmbient);
+      }
+      tickAmbient();
+
+      // 3. Custom smooth circular cursor (dot + spring-eased ring)
+      if (!isTouch && !reduce) {
+        document.body.classList.add("has-cur");
+        const dot = document.createElement("div"); dot.id = "curDot";
+        const ring = document.createElement("div"); ring.id = "curRing";
+        document.body.append(ring, dot);
+        let rx = window.innerWidth / 2, ry = window.innerHeight / 2;
+        mx = rx; my = ry;
+
+        (function follow() {
+          rx += (mx - rx) * 0.16;
+          ry += (my - ry) * 0.16;
+          dot.style.transform = `translate(${mx}px, ${my}px)`;
+          ring.style.transform = `translate(${rx}px, ${ry}px)`;
+          requestAnimationFrame(follow);
+        })();
+
+        const hoverSel = "a, button, .btn, .tab-btn, .kpi-card, .insight-card, .chart-card, .multi-item, .upload-box, input[type=checkbox], input[type=range]";
+        document.addEventListener("pointermove", e => {
+          mx = e.clientX; my = e.clientY;
+          const hit = e.target.closest && e.target.closest(hoverSel);
+          ring.classList.toggle("big", Boolean(hit));
+        });
+        document.addEventListener("mouseleave", () => {
+          dot.style.opacity = "0"; ring.style.opacity = "0";
+        });
+        document.addEventListener("mouseenter", () => {
+          dot.style.opacity = "1"; ring.style.opacity = "1";
+        });
+      }
+
+      document.addEventListener("click", e => burst(e.clientX, e.clientY, 16));
+
+      // 4. Subtle 3D tilt + spotlight glow on KPI & insight cards
+      if (!isTouch && !reduce) {
+        document.addEventListener("pointermove", e => {
+          const card = e.target.closest && e.target.closest(".kpi-card, .insight-card");
+          if (!card) return;
+          const r = card.getBoundingClientRect();
+          const px = (e.clientX - r.left) / r.width;
+          const py = (e.clientY - r.top) / r.height;
+          card.style.setProperty("--mx", `${px * 100}%`);
+          card.style.setProperty("--my", `${py * 100}%`);
+          if (card.classList.contains("kpi-card")) {
+            card.classList.add("tilt-active");
+            card.style.setProperty("--rx", `${(0.5 - py) * 7}deg`);
+            card.style.setProperty("--ry", `${(px - 0.5) * 9}deg`);
+          }
+        });
+        document.addEventListener("pointerout", e => {
+          const card = e.target.closest && e.target.closest(".kpi-card");
+          if (card && !card.contains(e.relatedTarget)) {
+            card.classList.remove("tilt-active");
+            card.style.setProperty("--rx", "0deg");
+            card.style.setProperty("--ry", "0deg");
+          }
+        });
+      }
+
+      // 5. Typing tagline inside Hero eyebrow
+      const tagEl = document.getElementById("typingTag");
+      if (tagEl && !reduce) {
+        const phrases = [
+          "Exploratory Data Analysis",
+          "7,657 Seattle Listings Live",
+          "10 Required + 2 Bonus Charts",
+          "6 Synchronized Real-Time Filters",
+        ];
+        let pi = 0, ci = 0, del = false;
+        function typeLoop() {
+          const word = phrases[pi];
+          tagEl.textContent = word.slice(0, ci);
+          if (!del && ci < word.length) { ci++; setTimeout(typeLoop, 58); }
+          else if (!del) { del = true; setTimeout(typeLoop, 1750); }
+          else if (ci > 0) { ci--; setTimeout(typeLoop, 28); }
+          else { del = false; pi = (pi + 1) % phrases.length; setTimeout(typeLoop, 260); }
+        }
+        typeLoop();
+      }
+
+      // 6. Scroll reveal observer for chart cards
+      const io = new IntersectionObserver(entries => {
+        entries.forEach(en => {
+          if (en.isIntersecting) { en.target.classList.add("in-view"); io.unobserve(en.target); }
+        });
+      }, { threshold: 0.08 });
+      document.querySelectorAll(".chart-card, .table-card, .doc-card").forEach(el => {
+        el.classList.add("scroll-reveal");
+        io.observe(el);
+      });
+    }
+
+    function runBootSplash() {
+      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (reduce) return;
+      let first = true;
+      try { first = !sessionStorage.getItem("urbanstay_booted"); sessionStorage.setItem("urbanstay_booted", "1"); } catch {}
+      const splash = document.createElement("div");
+      splash.id = "bootSplash";
+      splash.innerHTML = `<div class="boot-box"><div class="boot-logo">US</div><div class="boot-title">UrbanStay Analytics</div><div class="boot-status" id="bootStatus">Initializing dashboard…</div><div class="boot-track"><div class="boot-fill" id="bootFill"></div></div></div>`;
+      document.body.prepend(splash);
+      const st = splash.querySelector("#bootStatus"), bf = splash.querySelector("#bootFill");
+      const msgs = ["Loading 7,657 Seattle listings…", "Preparing 12 interactive charts…", "Linking 6 real-time filters…", "Ready to explore!"];
+      const dur = first ? 1250 : 420;
+      const t0 = performance.now();
+      (function anim(now) {
+        const p = Math.min(1, (now - t0) / dur);
+        bf.style.width = `${p * 100}%`;
+        st.textContent = msgs[Math.min(msgs.length - 1, Math.floor(p * msgs.length))];
+        if (p < 1) requestAnimationFrame(anim);
+        else { splash.classList.add("done"); setTimeout(() => splash.remove(), 800); }
+      })(t0);
+    }
+
     window.addEventListener("DOMContentLoaded", () => {
+      runBootSplash();
       startHeroCanvas();
+      initMotionSuite();
       const waitDeps = setInterval(() => {
         if (window.Plotly && window.URBANSTAY_DATA) {
           clearInterval(waitDeps);
