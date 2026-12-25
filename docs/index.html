@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="light">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -45,21 +45,21 @@
     }
 
     html[data-theme="dark"] {
-      --bg: #07111F;
-      --bg-mesh-1: rgba(20, 184, 166, 0.14);
-      --bg-mesh-2: rgba(59, 130, 246, 0.13);
-      --surface: #0E1B2E;
-      --surface-soft: #13233B;
-      --surface-glass: rgba(14, 27, 46, 0.86);
-      --border: rgba(148, 163, 184, 0.18);
-      --border-strong: rgba(148, 163, 184, 0.30);
+      --bg: #040A14;
+      --bg-mesh-1: rgba(20, 184, 166, 0.20);
+      --bg-mesh-2: rgba(37, 99, 235, 0.18);
+      --surface: rgba(11, 22, 39, 0.88);
+      --surface-soft: rgba(16, 33, 56, 0.90);
+      --surface-glass: rgba(8, 17, 31, 0.88);
+      --border: rgba(94, 234, 212, 0.18);
+      --border-strong: rgba(94, 234, 212, 0.34);
       --ink: #F1F5F9;
       --ink-muted: #CBD5E1;
       --ink-subtle: #94A3B8;
-      --shadow-sm: 0 4px 12px rgba(0, 0, 0, 0.25);
-      --shadow-md: 0 18px 40px -14px rgba(0, 0, 0, 0.55);
-      --shadow-glow: 0 18px 36px -12px rgba(20, 184, 166, 0.35);
-      --plot-bg: #0E1B2E;
+      --shadow-sm: 0 4px 16px rgba(0, 0, 0, 0.38);
+      --shadow-md: 0 18px 44px -14px rgba(0, 0, 0, 0.65), 0 0 24px -12px rgba(20, 184, 166, 0.35);
+      --shadow-glow: 0 18px 40px -12px rgba(20, 184, 166, 0.48), 0 0 24px -6px rgba(37, 99, 235, 0.32);
+      --plot-bg: #0B1627;
       --plot-grid: rgba(148, 163, 184, 0.16);
       --plot-font: #CBD5E1;
       --plot-title: #F8FAFC;
@@ -116,17 +116,54 @@
       *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
     }
 
-    /* ── Advanced Motion Graphics (Matching Existing Palette) ───────────── */
+    /* ── Advanced High-Visibility Motion Graphics (Same Palette) ────────── */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      background-image:
+        linear-gradient(rgba(20, 184, 166, 0.045) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(20, 184, 166, 0.045) 1px, transparent 1px);
+      background-size: 56px 56px;
+      mask-image: radial-gradient(ellipse at 50% 35%, #000 25%, transparent 80%);
+      -webkit-mask-image: radial-gradient(ellipse at 50% 35%, #000 25%, transparent 80%);
+      animation: gridDrift 22s linear infinite;
+    }
+    html[data-theme="light"] body::before {
+      background-image:
+        linear-gradient(rgba(13, 148, 136, 0.055) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(13, 148, 136, 0.055) 1px, transparent 1px);
+    }
+    @keyframes gridDrift {
+      from { background-position: 0 0, 0 0; }
+      to { background-position: 56px 56px, 56px 56px; }
+    }
+
+    #auroraPulse {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      background: radial-gradient(circle at 50% 25%, rgba(20, 184, 166, 0.14), transparent 55%);
+      opacity: 0;
+      transition: opacity 0.5s ease;
+    }
+    #auroraPulse.on { opacity: 1; }
+
     body.has-cur, body.has-cur * { cursor: none !important; }
     body.has-cur input, body.has-cur select, body.has-cur textarea { cursor: text !important; }
 
     #scrollProg {
       position: fixed;
       top: 0; left: 0;
-      height: 3.5px; width: 0%;
+      height: 4px; width: 0%;
       z-index: 120;
-      background: linear-gradient(90deg, var(--navy), var(--teal), #2DD4BF, var(--blue));
-      box-shadow: 0 0 12px rgba(20, 184, 166, 0.75);
+      background: linear-gradient(90deg, var(--navy), var(--teal), #2DD4BF, var(--blue), #5EEAD4);
+      background-size: 200% 100%;
+      animation: progressShine 2.6s linear infinite;
+      box-shadow: 0 0 18px rgba(45, 212, 191, 0.95);
       pointer-events: none;
       transition: width 0.08s linear;
     }
@@ -138,128 +175,189 @@
       pointer-events: none;
       z-index: 0;
     }
-    .app-shell { position: relative; z-index: 1; }
+    .app-shell { position: relative; z-index: 2; }
 
-    /* Custom Circular Cursor + Spring Trailing Ring */
+    /* Bold Glowing Circular Cursor + Spring Trailing Ring + Trail Dots */
     #curDot, #curRing {
       position: fixed;
       left: 0; top: 0;
       pointer-events: none;
       border-radius: 50%;
-      z-index: 200;
+      z-index: 240;
       will-change: transform;
       opacity: 0;
-      transition: opacity 0.25s ease;
+      transition: opacity 0.2s ease;
     }
     body.has-cur #curDot, body.has-cur #curRing { opacity: 1; }
     #curDot {
-      width: 7px; height: 7px;
-      margin: -3.5px 0 0 -3.5px;
-      background: var(--teal-bright);
-      box-shadow: 0 0 10px rgba(20, 184, 166, 0.9), 0 0 2px #fff;
+      width: 8px; height: 8px;
+      margin: -4px 0 0 -4px;
+      background: #FFFFFF;
+      box-shadow: 0 0 14px #2DD4BF, 0 0 26px rgba(13, 148, 136, 0.95);
     }
     #curRing {
-      width: 36px; height: 36px;
-      margin: -18px 0 0 -18px;
-      border: 2px solid var(--teal);
-      background: rgba(13, 148, 136, 0.06);
-      box-shadow: 0 0 16px rgba(13, 148, 136, 0.35), inset 0 0 10px rgba(20, 184, 166, 0.14);
-      transition: width 0.22s cubic-bezier(0.22, 1, 0.36, 1),
-                  height 0.22s cubic-bezier(0.22, 1, 0.36, 1),
-                  margin 0.22s cubic-bezier(0.22, 1, 0.36, 1),
-                  background 0.22s ease,
-                  border-color 0.22s ease;
+      width: 44px; height: 44px;
+      margin: -22px 0 0 -22px;
+      border: 2.5px solid #2DD4BF;
+      background: rgba(20, 184, 166, 0.08);
+      box-shadow: 0 0 24px rgba(45, 212, 191, 0.68), inset 0 0 16px rgba(20, 184, 166, 0.24);
+      transition: width 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+                  height 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+                  margin 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+                  background 0.2s ease,
+                  border-color 0.2s ease,
+                  box-shadow 0.2s ease;
     }
     #curRing.big {
-      width: 58px; height: 58px;
-      margin: -29px 0 0 -29px;
-      background: rgba(13, 148, 136, 0.12);
-      border-color: var(--teal-bright);
-      box-shadow: 0 0 22px rgba(20, 184, 166, 0.48), inset 0 0 12px rgba(20, 184, 166, 0.22);
+      width: 72px; height: 72px;
+      margin: -36px 0 0 -36px;
+      background: rgba(45, 212, 191, 0.14);
+      border-color: #5EEAD4;
+      box-shadow: 0 0 34px rgba(94, 234, 212, 0.85), inset 0 0 22px rgba(45, 212, 191, 0.32);
+    }
+    #curRing.press {
+      width: 34px; height: 34px;
+      margin: -17px 0 0 -17px;
+      background: rgba(94, 234, 212, 0.32);
+    }
+    html[data-theme="light"] #curDot {
+      background: #0F2942;
+      box-shadow: 0 0 10px #0D9488;
+    }
+    html[data-theme="light"] #curRing {
+      border-color: #0D9488;
+      box-shadow: 0 0 16px rgba(13, 148, 136, 0.45), inset 0 0 10px rgba(13, 148, 136, 0.15);
     }
 
-    /* Sleek Quick Boot Loader (First Visit Only, Palette-Matched) */
+    /* Click Shockwave Ring */
+    .shockwave {
+      position: fixed;
+      width: 14px; height: 14px;
+      margin: -7px 0 0 -7px;
+      border-radius: 50%;
+      border: 2.5px solid #2DD4BF;
+      box-shadow: 0 0 20px rgba(45, 212, 191, 0.85);
+      pointer-events: none;
+      z-index: 230;
+      animation: shockExpand 0.65s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    @keyframes shockExpand {
+      from { transform: scale(1); opacity: 0.95; }
+      to { transform: scale(9.5); opacity: 0; border-width: 0.5px; }
+    }
+
+    /* Sleek Boot Splash Loader (Bold Dark Teal/Navy, Always Crisp) */
     #bootSplash {
       position: fixed;
       inset: 0;
       z-index: 300;
-      background: linear-gradient(135deg, #071A2F 0%, #0F2942 52%, #0F766E 100%);
+      background: radial-gradient(circle at 50% 45%, #0F3B52 0%, #071A2F 55%, #030912 100%);
       display: flex;
       align-items: center;
       justify-content: center;
       color: #F8FAFC;
       font-family: 'Plus Jakarta Sans', sans-serif;
       clip-path: inset(0 0 0 0);
-      transition: clip-path 0.72s cubic-bezier(0.77, 0, 0.18, 1), opacity 0.45s ease;
+      transition: clip-path 0.8s cubic-bezier(0.77, 0, 0.18, 1);
     }
     #bootSplash.done {
       clip-path: inset(0 0 100% 0);
       pointer-events: none;
     }
-    .boot-box { width: min(400px, 84vw); text-align: center; }
+    .boot-box { width: min(440px, 86vw); text-align: left; }
     .boot-logo {
-      width: 54px; height: 54px;
+      width: 58px; height: 58px;
       border-radius: 16px;
-      margin: 0 auto 1rem;
-      background: rgba(255, 255, 255, 0.12);
-      border: 1.5px solid rgba(94, 234, 212, 0.55);
+      margin-bottom: 1.1rem;
+      background: linear-gradient(135deg, rgba(13, 148, 136, 0.32), rgba(37, 99, 235, 0.28));
+      border: 2px solid #2DD4BF;
       display: grid; place-items: center;
-      font-size: 1.25rem; font-weight: 800; color: #5EEAD4;
-      box-shadow: 0 0 28px rgba(20, 184, 166, 0.45);
-      animation: floatSlow 2.6s ease-in-out infinite;
+      font-size: 1.35rem; font-weight: 800; color: #5EEAD4;
+      box-shadow: 0 0 38px rgba(45, 212, 191, 0.65);
+      animation: floatSlow 2.4s ease-in-out infinite;
     }
-    .boot-title { font-size: 1.2rem; font-weight: 800; letter-spacing: -0.02em; margin-bottom: 0.25rem; }
-    .boot-status { font-size: 0.78rem; color: #99F6E4; min-height: 1.2em; letter-spacing: 0.04em; margin-bottom: 0.9rem; }
+    .boot-title { font-size: 1.35rem; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; color: #FFFFFF; text-shadow: 0 0 18px rgba(45, 212, 191, 0.55); margin-bottom: 0.65rem; }
+    .boot-log {
+      font-family: 'Consolas', 'Courier New', monospace;
+      font-size: 0.82rem;
+      line-height: 1.75;
+      color: #5EEAD4;
+      min-height: 105px;
+      margin: 0 0 0.85rem;
+      text-shadow: 0 0 10px rgba(45, 212, 191, 0.55);
+      white-space: pre-wrap;
+    }
     .boot-track {
-      height: 6px; width: 100%; border-radius: 99px;
-      background: rgba(255, 255, 255, 0.16);
+      height: 8px; width: 100%; border-radius: 99px;
+      border: 1px solid rgba(94, 234, 212, 0.5);
+      background: rgba(255, 255, 255, 0.08);
+      box-shadow: 0 0 18px rgba(20, 184, 166, 0.35);
       overflow: hidden;
     }
     .boot-fill {
-      height: 100%; width: 0%; border-radius: 99px;
-      background: linear-gradient(90deg, #5EEAD4, #38BDF8);
-      box-shadow: 0 0 14px rgba(94, 234, 212, 0.75);
+      height: 100%; width: 0%;
+      background: linear-gradient(90deg, #0D9488, #2DD4BF, #38BDF8);
+      box-shadow: 0 0 18px rgba(45, 212, 191, 0.9);
+    }
+    .boot-pct {
+      text-align: right; margin-top: 0.45rem;
+      font-family: 'Consolas', monospace;
+      font-size: 0.82rem; letter-spacing: 0.14em; color: #99F6E4;
     }
 
-    /* 3D-lite Tilt + Spotlight Hover Sheen for KPI & Insight Cards */
+    /* Bold 3D Tilt + Glowing Cursor Spotlight on Cards */
     .kpi-card, .insight-card, .chart-card {
       transform-style: preserve-3d;
     }
-    .kpi-card::after, .insight-card::after {
+    .kpi-card::after, .insight-card::after, .chart-card::after {
       content: "";
       position: absolute;
       inset: 0;
       border-radius: inherit;
       pointer-events: none;
       opacity: 0;
-      background: radial-gradient(240px circle at var(--mx, 50%) var(--my, 50%), rgba(20, 184, 166, 0.13), transparent 65%);
-      transition: opacity 0.25s ease;
+      background: radial-gradient(300px circle at var(--mx, 50%) var(--my, 50%), rgba(45, 212, 191, 0.22), transparent 62%);
+      transition: opacity 0.22s ease;
     }
-    .kpi-card:hover::after, .insight-card:hover::after { opacity: 1; }
+    .chart-card { position: relative; }
+    .kpi-card:hover::after, .insight-card:hover::after, .chart-card:hover::after { opacity: 1; }
     .kpi-card.tilt-active {
-      transform: perspective(700px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(-4px);
+      transform: perspective(750px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(-5px) scale(1.015);
+      border-color: rgba(45, 212, 191, 0.65);
+    }
+
+    /* Subtle Hero Glow Pulse & Border Aura */
+    .hero {
+      box-shadow: 0 20px 54px -16px rgba(13, 148, 136, 0.45), 0 0 36px -10px rgba(37, 99, 235, 0.32);
+    }
+    .live-badge {
+      box-shadow: 0 0 22px rgba(45, 212, 191, 0.35);
+    }
+    .brand-logo {
+      box-shadow: 0 0 22px rgba(45, 212, 191, 0.62);
     }
 
     /* Typing Cursor Blink for Hero Tagline */
     .typing-caret {
       display: inline-block;
-      width: 2px; height: 0.95em;
+      width: 2.5px; height: 0.95em;
       background: #5EEAD4;
+      box-shadow: 0 0 8px #5EEAD4;
       margin-left: 3px;
       vertical-align: -2px;
-      animation: caretBlink 0.9s steps(1) infinite;
+      animation: caretBlink 0.85s steps(1) infinite;
     }
     @keyframes caretBlink { 50% { opacity: 0; } }
 
     /* Scroll Reveal Animation */
     .scroll-reveal {
       opacity: 0;
-      transform: translateY(20px);
-      transition: opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1), transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+      transform: translateY(26px) scale(0.985);
+      transition: opacity 0.6s cubic-bezier(0.22, 1, 0.36, 1), transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
     }
     .scroll-reveal.in-view {
       opacity: 1;
-      transform: translateY(0);
+      transform: translateY(0) scale(1);
     }
 
     /* ── Scrollbar ──────────────────────────────────────────────────────── */
@@ -1081,7 +1179,7 @@
 
       <div class="sidebar-actions">
         <button class="btn btn-primary" id="btnReset" type="button">↺ Reset All Filters</button>
-        <button class="btn btn-icon" id="btnTheme" type="button" title="Toggle Dark / Light Theme" aria-label="Toggle Theme">🌙</button>
+        <button class="btn btn-icon" id="btnTheme" type="button" title="Toggle Light / Dark Theme" aria-label="Toggle Theme">☀️</button>
       </div>
 
       <!-- Filter 1: Search / Keyword -->
@@ -1161,7 +1259,7 @@
       <div class="mobile-bar">
         <button class="btn" id="btnOpenMenu" type="button">☰ Filters</button>
         <span style="font-family:'Plus Jakarta Sans',sans-serif;font-weight:800;font-size:0.95rem;">UrbanStay Analytics</span>
-        <button class="btn btn-icon" id="btnThemeMobile" type="button" aria-label="Toggle Theme">🌙</button>
+        <button class="btn btn-icon" id="btnThemeMobile" type="button" aria-label="Toggle Theme">☀️</button>
       </div>
 
       <!-- Motion-Graphics Hero -->
@@ -2514,7 +2612,27 @@
       });
     }
 
-    // ── Boot Sequence ───────────────────────────────────────────────────────
+    // ── Boot Sequence & High-Visibility Motion Suite ────────────────────────
+    function scrambleText(el) {
+      if (!el || el.children.length) return;
+      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (reduce) return;
+      const orig = el.dataset.origText || el.textContent;
+      el.dataset.origText = orig;
+      const chars = "█▓▒░<>/|#%&01";
+      let frame = 0;
+      clearInterval(el._scramId);
+      el._scramId = setInterval(() => {
+        el.textContent = orig.split("").map((ch, idx) =>
+          ch === " " ? " " : (idx < frame / 2 ? ch : chars[(Math.random() * chars.length) | 0])
+        ).join("");
+        if (++frame > orig.length * 2 + 2) {
+          el.textContent = orig;
+          clearInterval(el._scramId);
+        }
+      }, 24);
+    }
+
     function initMotionSuite() {
       const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       const isTouch = window.matchMedia("(pointer: coarse)").matches;
@@ -2530,80 +2648,145 @@
       window.addEventListener("scroll", updateProg, { passive: true });
       updateProg();
 
-      // 2. Ambient floating teal/blue particles + click ripple burst
+      // 2. Subtle periodic aurora pulse in background
+      const aura = document.createElement("div");
+      aura.id = "auroraPulse";
+      document.body.prepend(aura);
+      if (!reduce) {
+        (function pulseLoop() {
+          setTimeout(() => {
+            aura.classList.add("on");
+            setTimeout(() => aura.classList.remove("on"), 450);
+            pulseLoop();
+          }, 6500 + Math.random() * 5500);
+        })();
+      }
+
+      // 3. Bold ambient rising teal/blue particles + constellation links + click burst
       const canvas = document.createElement("canvas");
       canvas.id = "ambientCanvas";
       document.body.prepend(canvas);
       const ctx = canvas.getContext("2d");
       let cw = 0, ch = 0, mx = -999, my = -999;
-      let dots = [], sparks = [];
+      let dots = [], sparks = [], trail = [];
 
       function mkDot(randomY = false) {
+        const teal = Math.random() > 0.30;
         return {
           x: Math.random() * cw,
-          y: randomY ? Math.random() * ch : ch + 10,
-          vx: (Math.random() - 0.5) * 0.28,
-          vy: -(0.22 + Math.random() * 0.42),
-          r: 1.4 + Math.random() * 2.2,
-          col: Math.random() > 0.35 ? "13, 148, 136" : "37, 99, 235",
-          a: 0.14 + Math.random() * 0.24,
+          y: randomY ? Math.random() * ch : ch + 14,
+          vx: (Math.random() - 0.5) * 0.42,
+          vy: -(0.38 + Math.random() * 0.85),
+          r: 1.8 + Math.random() * 2.8,
+          rgb: teal ? "45, 212, 191" : "56, 189, 248",
+          a: 0.28 + Math.random() * 0.46,
         };
       }
-      function burst(x, y, n = 16) {
+      function burst(x, y, n = 28) {
         if (reduce) return;
         for (let i = 0; i < n; i++) {
-          const ang = (Math.PI * 2 * i) / n + (Math.random() - 0.5) * 0.4;
-          const spd = 1.4 + Math.random() * 3.4;
+          const ang = (Math.PI * 2 * i) / n + (Math.random() - 0.5) * 0.35;
+          const spd = 2.0 + Math.random() * 5.2;
           sparks.push({
             x, y,
             vx: Math.cos(ang) * spd,
             vy: Math.sin(ang) * spd,
             life: 1,
-            col: Math.random() > 0.35 ? "20, 184, 166" : "56, 189, 248",
+            rgb: Math.random() > 0.3 ? "45, 212, 191" : "56, 189, 248",
           });
         }
+        // Expanding glowing shockwave ring
+        const sw = document.createElement("div");
+        sw.className = "shockwave";
+        sw.style.left = x + "px";
+        sw.style.top = y + "px";
+        document.body.appendChild(sw);
+        setTimeout(() => sw.remove(), 700);
       }
       function resizeAmbient() {
         cw = canvas.width = window.innerWidth;
         ch = canvas.height = window.innerHeight;
-        if (!dots.length) dots = Array.from({ length: 34 }, () => mkDot(true));
+        if (!dots.length) dots = Array.from({ length: 62 }, () => mkDot(true));
       }
       resizeAmbient();
       window.addEventListener("resize", resizeAmbient);
 
       function tickAmbient() {
+        const isDark = document.documentElement.getAttribute("data-theme") === "dark";
         ctx.clearRect(0, 0, cw, ch);
+        if (isDark) ctx.globalCompositeOperation = "lighter";
+        else ctx.globalCompositeOperation = "source-over";
+
         dots.forEach((d, idx) => {
           if (!reduce) {
             const dx = d.x - mx, dy = d.y - my, dist = Math.hypot(dx, dy);
-            if (dist > 0 && dist < 115) {
-              d.x += (dx / dist) * (115 - dist) * 0.032;
-              d.y += (dy / dist) * (115 - dist) * 0.032;
+            if (dist > 0 && dist < 140) {
+              d.x += (dx / dist) * (140 - dist) * 0.055;
+              d.y += (dy / dist) * (140 - dist) * 0.055;
             }
             d.x += d.vx; d.y += d.vy;
-            if (d.y < -12 || d.x < -12 || d.x > cw + 12) dots[idx] = mkDot(false);
+            if (d.y < -16 || d.x < -16 || d.x > cw + 16) dots[idx] = mkDot(false);
           }
+          const alpha = isDark ? d.a : d.a * 0.55;
+          // Soft outer glow halo
+          ctx.beginPath();
+          ctx.arc(d.x, d.y, d.r * 2.8, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(${d.rgb}, ${alpha * 0.16})`;
+          ctx.fill();
+          // Crisp core dot
           ctx.beginPath();
           ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
-          ctx.fillStyle = `rgba(${d.col}, ${d.a})`;
+          ctx.fillStyle = `rgba(${d.rgb}, ${alpha})`;
           ctx.fill();
+
+          // Constellation lines near cursor for electric interactive feel
+          if (!reduce && Math.hypot(d.x - mx, d.y - my) < 160) {
+            for (let j = idx + 1; j < dots.length; j++) {
+              const b = dots[j];
+              const dd = Math.hypot(d.x - b.x, d.y - b.y);
+              if (dd < 115) {
+                ctx.beginPath();
+                ctx.moveTo(d.x, d.y);
+                ctx.lineTo(b.x, b.y);
+                ctx.strokeStyle = `rgba(45, 212, 191, ${(1 - dd / 115) * (isDark ? 0.34 : 0.2)})`;
+                ctx.lineWidth = 1;
+                ctx.stroke();
+              }
+            }
+          }
         });
+
+        // Subtle cursor comet trail sparks
+        for (let i = trail.length - 1; i >= 0; i--) {
+          const t = trail[i];
+          t.x += t.vx; t.y += t.vy;
+          t.life -= 0.045;
+          if (t.life <= 0) { trail.splice(i, 1); continue; }
+          ctx.beginPath();
+          ctx.arc(t.x, t.y, t.r * t.life, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(94, 234, 212, ${t.life * (isDark ? 0.65 : 0.4)})`;
+          ctx.fill();
+        }
+
+        // Click burst sparks
         for (let i = sparks.length - 1; i >= 0; i--) {
           const p = sparks[i];
           p.x += p.vx; p.y += p.vy;
-          p.vx *= 0.96; p.vy *= 0.96;
-          p.life -= 0.028;
+          p.vy += 0.08;
+          p.vx *= 0.96;
+          p.life -= 0.024;
           if (p.life <= 0) { sparks.splice(i, 1); continue; }
           ctx.beginPath();
-          ctx.arc(p.x, p.y, 1.5 + p.life * 2.2, 0, Math.PI * 2);
-          ctx.fillStyle = `rgba(${p.col}, ${p.life * 0.72})`;
+          ctx.arc(p.x, p.y, 1.8 + p.life * 2.8, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(${p.rgb}, ${p.life * 0.92})`;
           ctx.fill();
         }
+        ctx.globalCompositeOperation = "source-over";
         if (!reduce) requestAnimationFrame(tickAmbient);
       }
       tickAmbient();
 
-      // 3. Custom smooth circular cursor (dot + spring-eased ring)
+      // 4. Bold glowing circular cursor (dot + spring-trailing ring)
       if (!isTouch && !reduce) {
         document.body.classList.add("has-cur");
         const dot = document.createElement("div"); dot.id = "curDot";
@@ -2623,23 +2806,24 @@
         const hoverSel = "a, button, .btn, .tab-btn, .kpi-card, .insight-card, .chart-card, .multi-item, .upload-box, input[type=checkbox], input[type=range]";
         document.addEventListener("pointermove", e => {
           mx = e.clientX; my = e.clientY;
+          if (Math.random() < 0.45) {
+            trail.push({ x: mx, y: my, vx: (Math.random() - 0.5) * 0.9, vy: (Math.random() - 0.5) * 0.9, r: 2.6, life: 1 });
+          }
           const hit = e.target.closest && e.target.closest(hoverSel);
           ring.classList.toggle("big", Boolean(hit));
         });
-        document.addEventListener("mouseleave", () => {
-          dot.style.opacity = "0"; ring.style.opacity = "0";
-        });
-        document.addEventListener("mouseenter", () => {
-          dot.style.opacity = "1"; ring.style.opacity = "1";
-        });
+        document.addEventListener("pointerdown", () => ring.classList.add("press"));
+        document.addEventListener("pointerup", () => ring.classList.remove("press"));
+        document.addEventListener("mouseleave", () => { dot.style.opacity = "0"; ring.style.opacity = "0"; });
+        document.addEventListener("mouseenter", () => { dot.style.opacity = "1"; ring.style.opacity = "1"; });
       }
 
-      document.addEventListener("click", e => burst(e.clientX, e.clientY, 16));
+      document.addEventListener("click", e => burst(e.clientX, e.clientY, 28));
 
-      // 4. Subtle 3D tilt + spotlight glow on KPI & insight cards
+      // 5. Bold 3D tilt + spotlight glow on KPI, insight & chart cards
       if (!isTouch && !reduce) {
         document.addEventListener("pointermove", e => {
-          const card = e.target.closest && e.target.closest(".kpi-card, .insight-card");
+          const card = e.target.closest && e.target.closest(".kpi-card, .insight-card, .chart-card");
           if (!card) return;
           const r = card.getBoundingClientRect();
           const px = (e.clientX - r.left) / r.width;
@@ -2648,8 +2832,8 @@
           card.style.setProperty("--my", `${py * 100}%`);
           if (card.classList.contains("kpi-card")) {
             card.classList.add("tilt-active");
-            card.style.setProperty("--rx", `${(0.5 - py) * 7}deg`);
-            card.style.setProperty("--ry", `${(px - 0.5) * 9}deg`);
+            card.style.setProperty("--rx", `${(0.5 - py) * 10}deg`);
+            card.style.setProperty("--ry", `${(px - 0.5) * 12}deg`);
           }
         });
         document.addEventListener("pointerout", e => {
@@ -2662,7 +2846,7 @@
         });
       }
 
-      // 5. Typing tagline inside Hero eyebrow
+      // 6. Typing tagline inside Hero eyebrow
       const tagEl = document.getElementById("typingTag");
       if (tagEl && !reduce) {
         const phrases = [
@@ -2675,23 +2859,39 @@
         function typeLoop() {
           const word = phrases[pi];
           tagEl.textContent = word.slice(0, ci);
-          if (!del && ci < word.length) { ci++; setTimeout(typeLoop, 58); }
-          else if (!del) { del = true; setTimeout(typeLoop, 1750); }
+          if (!del && ci < word.length) { ci++; setTimeout(typeLoop, 55); }
+          else if (!del) { del = true; setTimeout(typeLoop, 1600); }
           else if (ci > 0) { ci--; setTimeout(typeLoop, 28); }
-          else { del = false; pi = (pi + 1) % phrases.length; setTimeout(typeLoop, 260); }
+          else { del = false; pi = (pi + 1) % phrases.length; setTimeout(typeLoop, 240); }
         }
         typeLoop();
       }
 
-      // 6. Scroll reveal observer for chart cards
+      // 7. Scroll reveal + heading scramble decode animation
       const io = new IntersectionObserver(entries => {
         entries.forEach(en => {
-          if (en.isIntersecting) { en.target.classList.add("in-view"); io.unobserve(en.target); }
+          if (!en.isIntersecting) return;
+          en.target.classList.add("in-view");
+          if (en.target.matches("h2.section-title")) scrambleText(en.target);
+          io.unobserve(en.target);
         });
       }, { threshold: 0.08 });
-      document.querySelectorAll(".chart-card, .table-card, .doc-card").forEach(el => {
-        el.classList.add("scroll-reveal");
+      document.querySelectorAll(".chart-card, .table-card, .doc-card, h2.section-title").forEach(el => {
+        if (!el.matches("h2.section-title")) el.classList.add("scroll-reveal");
         io.observe(el);
+      });
+
+      // Trigger scramble on tab switch too
+      document.querySelectorAll(".tab-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          setTimeout(() => {
+            const panel = document.getElementById("tab-" + activeTab);
+            if (panel) {
+              panel.querySelectorAll("h2.section-title").forEach(h => scrambleText(h));
+              panel.querySelectorAll(".scroll-reveal").forEach(el => el.classList.add("in-view"));
+            }
+          }, 60);
+        });
       });
     }
 
@@ -2699,21 +2899,28 @@
       const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       if (reduce) return;
       let first = true;
-      try { first = !sessionStorage.getItem("urbanstay_booted"); sessionStorage.setItem("urbanstay_booted", "1"); } catch {}
+      try { first = !sessionStorage.getItem("urbanstay_booted_v2"); sessionStorage.setItem("urbanstay_booted_v2", "1"); } catch {}
       const splash = document.createElement("div");
       splash.id = "bootSplash";
-      splash.innerHTML = `<div class="boot-box"><div class="boot-logo">US</div><div class="boot-title">UrbanStay Analytics</div><div class="boot-status" id="bootStatus">Initializing dashboard…</div><div class="boot-track"><div class="boot-fill" id="bootFill"></div></div></div>`;
+      splash.innerHTML = `<div class="boot-box"><div class="boot-logo">US</div><div class="boot-title">UrbanStay Analytics</div><pre class="boot-log" id="bootLog"></pre><div class="boot-track"><div class="boot-fill" id="bootFill"></div></div><div class="boot-pct" id="bootPct">0%</div></div>`;
       document.body.prepend(splash);
-      const st = splash.querySelector("#bootStatus"), bf = splash.querySelector("#bootFill");
-      const msgs = ["Loading 7,657 Seattle listings…", "Preparing 12 interactive charts…", "Linking 6 real-time filters…", "Ready to explore!"];
-      const dur = first ? 1250 : 420;
+      const log = splash.querySelector("#bootLog"), bf = splash.querySelector("#bootFill"), bp = splash.querySelector("#bootPct");
+      const lines = [
+        "> URBANSTAY-EDA v2.0 BOOT",
+        "> LOADING 7,657 SEATTLE LISTINGS ... OK",
+        "> INITIALIZING 12 INTERACTIVE CHARTS . OK",
+        "> LINKING 6 REAL-TIME FILTERS ........ OK",
+        "> ACCESS GRANTED — LAUNCHING DASHBOARD"
+      ];
+      const dur = first ? 1850 : 520;
       const t0 = performance.now();
       (function anim(now) {
         const p = Math.min(1, (now - t0) / dur);
         bf.style.width = `${p * 100}%`;
-        st.textContent = msgs[Math.min(msgs.length - 1, Math.floor(p * msgs.length))];
+        bp.textContent = `${Math.round(p * 100)}%`;
+        log.textContent = lines.slice(0, Math.ceil(p * lines.length)).join("\n");
         if (p < 1) requestAnimationFrame(anim);
-        else { splash.classList.add("done"); setTimeout(() => splash.remove(), 800); }
+        else { splash.classList.add("done"); setTimeout(() => splash.remove(), 850); }
       })(t0);
     }
 
